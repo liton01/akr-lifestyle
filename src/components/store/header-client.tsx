@@ -51,7 +51,7 @@ export function MobileMenu({ nav, user, phone, theme }: { nav: NavCategory[]; us
   return (
     <>
       <button type="button" className="group lg:hidden" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
-        <HeaderActionIcon>
+        <HeaderActionIcon dark>
           <Menu className="h-5 w-5" />
         </HeaderActionIcon>
       </button>

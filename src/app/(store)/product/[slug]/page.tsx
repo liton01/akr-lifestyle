@@ -2,7 +2,7 @@ import { BadgeCheck, RotateCcw, Truck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, type ReactNode } from "react";
 import { Breadcrumbs } from "@/components/store/catalog";
 import { ProductGrid } from "@/components/store/product-card";
 import { ProductGallery, VariantPurchase } from "@/components/store/product-detail-client";
@@ -74,8 +74,8 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
             {product.isNewArrival ? <Badge>New</Badge> : null}
             {product.isBestSeller ? <Badge tone="dark">Best seller</Badge> : null}
           </div>
-          <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-5xl">{product.name}</h1>
-          {product.shortDescription ? <p className="mt-4 text-base leading-7 text-charcoal">{product.shortDescription}</p> : null}
+          <h1 className="mt-3 text-4xl font-semibold leading-[1.08] sm:text-5xl">{product.name}</h1>
+          {product.shortDescription ? <p className="mt-4 text-base leading-7 text-charcoal sm:text-[17px] sm:leading-8">{product.shortDescription}</p> : null}
           {product.saleEndsAt && product.variants.some((v) => v.price.discountSource === "SALE") ? (
             <p className="mt-3 text-sm font-medium text-gold-deep">
               Sale ends {product.saleEndsAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: settings.general.timeZone })}
@@ -91,15 +91,23 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
             />
           </div>
 
-          <ul className="mt-8 grid gap-3 rounded-[var(--radius-card)] bg-ivory/70 p-5 text-sm">
-            <li className="flex gap-3">
-              <BadgeCheck className="h-5 w-5 shrink-0 text-gold-dark" aria-hidden="true" /> 100% authentic product with warranty where stated
+          <ul className="mt-8 divide-y divide-line rounded-2xl border border-line bg-ivory/50 text-sm text-charcoal">
+            <li className="flex items-center gap-3.5 px-5 py-4">
+              <PerkIcon>
+                <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+              </PerkIcon>
+              100% authentic product with warranty where stated
             </li>
-            <li className="flex gap-3">
-              <Truck className="h-5 w-5 shrink-0 text-gold-dark" aria-hidden="true" /> Delivery across Bangladesh — charges shown at checkout
+            <li className="flex items-center gap-3.5 px-5 py-4">
+              <PerkIcon>
+                <Truck className="h-4 w-4" aria-hidden="true" />
+              </PerkIcon>
+              Delivery across Bangladesh — charges shown at checkout
             </li>
-            <li className="flex gap-3">
-              <RotateCcw className="h-5 w-5 shrink-0 text-gold-dark" aria-hidden="true" />
+            <li className="flex items-center gap-3.5 px-5 py-4">
+              <PerkIcon>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              </PerkIcon>
               <span>
                 {settings.commerce.returnWindowDays}-day returns on eligible items.{" "}
                 <Link href="/return-policy" className="link">
@@ -111,18 +119,20 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
         </div>
       </div>
 
-      <div className="mt-16 grid gap-12 lg:grid-cols-3">
+      <div className="mt-16 grid gap-12 border-t border-line pt-14 lg:mt-20 lg:grid-cols-3 lg:pt-16">
         <section className="lg:col-span-2" aria-labelledby="description-heading">
-          <h2 id="description-heading" className="text-3xl font-semibold">
+          <p className="eyebrow-rule">Details</p>
+          <h2 id="description-heading" className="mt-3 text-3xl font-semibold sm:text-4xl">
             Description
           </h2>
-          <RichText content={product.description} className="mt-4" />
+          <RichText content={product.description} className="mt-5" />
         </section>
         <section aria-labelledby="specs-heading">
-          <h2 id="specs-heading" className="text-3xl font-semibold">
-            Specifications
-          </h2>
-          <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
+          <div className="panel p-6">
+            <h2 id="specs-heading" className="text-2xl font-semibold sm:text-3xl">
+              Specifications
+            </h2>
+            <dl className="mt-4 divide-y divide-line text-sm">
             {product.productType ? <SpecRow label="Type" value={product.productType} /> : null}
             {product.specifications.map((spec) => (
               <SpecRow key={spec.label} label={spec.label} value={spec.value} />
@@ -130,13 +140,15 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
             {product.weightGrams ? <SpecRow label="Weight" value={`${product.weightGrams} g`} /> : null}
             {product.dimensions ? <SpecRow label="Dimensions" value={product.dimensions} /> : null}
             <SpecRow label="SKU" value={product.sku} />
-          </dl>
+            </dl>
+          </div>
         </section>
       </div>
 
       {related.length ? (
-        <section className="mt-20" aria-labelledby="related-heading">
-          <h2 id="related-heading" className="text-3xl font-semibold">
+        <section className="mt-20 lg:mt-24" aria-labelledby="related-heading">
+          <p className="eyebrow-rule">Keep exploring</p>
+          <h2 id="related-heading" className="mt-3 text-3xl font-semibold sm:text-4xl">
             You may also like
           </h2>
           <div className="mt-8">
@@ -152,7 +164,11 @@ function SpecRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid grid-cols-5 gap-4 py-3">
       <dt className="col-span-2 text-muted">{label}</dt>
-      <dd className="col-span-3 text-ink">{value}</dd>
+      <dd className="col-span-3 font-medium text-ink">{value}</dd>
     </div>
   );
+}
+
+function PerkIcon({ children }: { children: ReactNode }) {
+  return <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-gold-deep ring-1 ring-gold/30">{children}</span>;
 }

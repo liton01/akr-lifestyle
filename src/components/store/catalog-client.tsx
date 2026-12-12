@@ -148,7 +148,7 @@ export function AutoSubmitSelect({
         if (catalog) catalog.navigate(formHref(form));
         else form.requestSubmit();
       }}
-      className="h-9 rounded-md border border-line bg-white px-2 text-sm focus:border-gold-dark focus:outline-none focus:ring-2 focus:ring-gold/30"
+      className="h-9 cursor-pointer rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink transition-colors hover:border-gold/60 focus:border-gold-dark focus:outline-none focus:ring-2 focus:ring-gold/30"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

@@ -1,4 +1,4 @@
-import { SlidersHorizontal, X } from "lucide-react";
+import { ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
@@ -25,6 +25,11 @@ const SORTS: { value: CatalogSort; label: string }[] = [
 ];
 
 const FILTER_KEYS = ["brand", "min", "max", "stock", "sale"];
+
+const filterHeading = "w-full border-b border-line pb-3 font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-ink";
+const filterOption = "-mx-2.5 flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-charcoal transition-colors hover:bg-ivory hover:text-ink";
+const priceInput =
+  "h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-muted/70 transition-[border-color,box-shadow] hover:border-gold/60 focus:border-gold-dark focus:outline-none focus:ring-2 focus:ring-gold/30";
 
 /** The current URL minus the given filter (or one value of it), always back on page 1. */
 function hrefWithout(basePath: string, params: SearchParams, remove: string[], value?: string) {
@@ -124,12 +129,16 @@ export async function CatalogView({
 
       {subcategories.length ? (
         <section>
-          <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-muted">{categoryId ? "Categories" : "Shop by category"}</h2>
-          <ul className="mt-3 space-y-1.5 text-sm">
+          <h2 className={filterHeading}>{categoryId ? "Categories" : "Shop by category"}</h2>
+          <ul className="mt-2 space-y-0.5 text-sm">
             {subcategories.map((c) => (
               <li key={c.id}>
-                <Link href={`/category/${c.slug}`} className="text-charcoal hover:text-ink hover:underline">
+                <Link
+                  href={`/category/${c.slug}`}
+                  className="group -mx-2.5 flex items-center justify-between rounded-lg px-2.5 py-2 text-charcoal transition-colors hover:bg-ivory hover:text-ink"
+                >
                   {c.name}
+                  <ChevronRight className="h-3.5 w-3.5 -translate-x-1 text-gold-dark opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100" aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -139,11 +148,11 @@ export async function CatalogView({
 
       {!fixedBrandId && brands.length ? (
         <fieldset>
-          <legend className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-muted">Brand</legend>
-          <div className="mt-3 space-y-2">
+          <legend className={filterHeading}>Brand</legend>
+          <div className="mt-2 space-y-0.5">
             {brands.map((brand) => (
-              <label key={brand.id} className="flex items-center gap-2 text-sm text-charcoal">
-                <input type="checkbox" name="brand" value={brand.slug} defaultChecked={query.brandSlugs.includes(brand.slug)} className="h-4 w-4 accent-ink" />
+              <label key={brand.id} className={filterOption}>
+                <input type="checkbox" name="brand" value={brand.slug} defaultChecked={query.brandSlugs.includes(brand.slug)} className="h-4 w-4 accent-gold-dark" />
                 {brand.name}
               </label>
             ))}
@@ -152,7 +161,7 @@ export async function CatalogView({
       ) : null}
 
       <fieldset>
-        <legend className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-muted">Price (৳)</legend>
+        <legend className={filterHeading}>Price (৳)</legend>
         <div className="mt-3 flex items-center gap-2">
           <label className="sr-only" htmlFor={`${idPrefix}-price-min`}>
             Minimum price
@@ -163,7 +172,7 @@ export async function CatalogView({
             inputMode="numeric"
             placeholder="Min"
             defaultValue={query.minPrice !== null && query.minPrice !== undefined ? String(query.minPrice / 100) : ""}
-            className="h-9 w-full rounded-md border border-line px-2 text-sm"
+            className={priceInput}
           />
           <span className="text-muted">–</span>
           <label className="sr-only" htmlFor={`${idPrefix}-price-max`}>
@@ -175,33 +184,40 @@ export async function CatalogView({
             inputMode="numeric"
             placeholder="Max"
             defaultValue={query.maxPrice !== null && query.maxPrice !== undefined ? String(query.maxPrice / 100) : ""}
-            className="h-9 w-full rounded-md border border-line px-2 text-sm"
+            className={priceInput}
           />
         </div>
       </fieldset>
 
-      <fieldset className="space-y-2">
-        <legend className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-muted">Availability & offers</legend>
-        <label className="mt-3 flex items-center gap-2 text-sm text-charcoal">
-          <input type="checkbox" name="stock" value="1" defaultChecked={query.inStock} className="h-4 w-4 accent-ink" />
-          In stock only
-        </label>
-        {!forceOnSale ? (
-          <label className="flex items-center gap-2 text-sm text-charcoal">
-            <input type="checkbox" name="sale" value="1" defaultChecked={query.onSale} className="h-4 w-4 accent-ink" />
-            On sale
+      <fieldset>
+        <legend className={filterHeading}>Availability & offers</legend>
+        <div className="mt-2 space-y-0.5">
+          <label className={filterOption}>
+            <input type="checkbox" name="stock" value="1" defaultChecked={query.inStock} className="h-4 w-4 accent-gold-dark" />
+            In stock only
           </label>
-        ) : null}
+          {!forceOnSale ? (
+            <label className={filterOption}>
+              <input type="checkbox" name="sale" value="1" defaultChecked={query.onSale} className="h-4 w-4 accent-gold-dark" />
+              On sale
+            </label>
+          ) : null}
+        </div>
       </fieldset>
 
       {/* Filters apply on their own; the button is only needed when JavaScript is off. */}
       <noscript>
-        <button type="submit" className="h-9 w-full rounded-md bg-ink px-4 text-sm font-medium text-ivory hover:bg-ink-soft">
+        <button type="submit" className="h-10 w-full rounded-lg bg-ink px-4 text-sm font-medium text-ivory hover:bg-ink-soft">
           Apply filters
         </button>
       </noscript>
       {activeFilters ? (
-        <Link href={clearHref} scroll={false} className="inline-flex h-9 w-full items-center justify-center rounded-md border border-line px-3 text-sm hover:bg-ivory">
+        <Link
+          href={clearHref}
+          scroll={false}
+          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-medium transition-colors hover:border-ink hover:bg-ink hover:text-ivory"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
           Clear all filters
         </Link>
       ) : null}
@@ -212,19 +228,21 @@ export async function CatalogView({
     <CatalogProvider>
       <div className="container-page py-8 lg:py-12">
         {header}
-        <div className="mt-8 grid gap-10 lg:grid-cols-[15rem_1fr]">
-          <aside className="hidden lg:block">{renderFilters("sidebar")}</aside>
+        <div className="mt-8 grid gap-8 lg:mt-10 lg:grid-cols-[16rem_1fr] xl:gap-10">
+          <aside className="hidden lg:block">
+            <div className="panel sticky top-36 max-h-[calc(100vh-10rem)] overflow-y-auto p-5 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">{renderFilters("sidebar")}</div>
+          </aside>
           <div>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-ivory/40 px-4 py-2.5">
               <div className="flex items-center gap-3">
-                <p className="text-sm text-muted" aria-live="polite">
+                <p className="text-sm font-medium text-charcoal" aria-live="polite">
                   {total.toLocaleString("en-IN")} product{total === 1 ? "" : "s"}
                 </p>
                 <CatalogPending />
               </div>
               <div className="flex items-center gap-2">
                 <details className="lg:hidden">
-                  <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-md border border-line px-3 text-sm">
+                  <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium transition-colors hover:border-ink">
                     <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Filters{activeFilters ? " •" : ""}
                   </summary>
                   <div className="card absolute left-4 right-4 z-30 mt-2 max-h-[70vh] overflow-y-auto p-5">{renderFilters("panel")}</div>
@@ -307,9 +325,9 @@ export function PageHeader({
   return (
     <header className={cn("max-w-3xl", className)}>
       {breadcrumbs?.length ? <Breadcrumbs items={breadcrumbs} /> : null}
-      {eyebrow ? <p className="eyebrow mt-4">{eyebrow}</p> : null}
-      <h1 className="mt-2 text-4xl font-semibold sm:text-5xl">{title}</h1>
-      {description ? <div className="mt-3 text-base text-muted">{description}</div> : null}
+      {eyebrow ? <p className="eyebrow-rule mt-6">{eyebrow}</p> : null}
+      <h1 className={cn("text-4xl font-semibold leading-[1.08] sm:text-5xl lg:text-[3.5rem]", eyebrow ? "mt-3" : "mt-4")}>{title}</h1>
+      {description ? <div className="mt-4 max-w-2xl text-base leading-7 text-muted">{description}</div> : null}
     </header>
   );
 }
@@ -317,21 +335,21 @@ export function PageHeader({
 export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
   return (
     <nav aria-label="Breadcrumb">
-      <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+      <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
         <li>
-          <Link href="/" className="hover:text-ink">
+          <Link href="/" className="transition-colors hover:text-gold-deep">
             Home
           </Link>
         </li>
         {items.map((item, index) => (
           <li key={`${item.label}-${index}`} className="flex items-center gap-1.5">
-            <span aria-hidden="true">/</span>
+            <ChevronRight className="h-3.5 w-3.5 text-muted/50" aria-hidden="true" />
             {item.href && index < items.length - 1 ? (
-              <Link href={item.href} className="hover:text-ink">
+              <Link href={item.href} className="transition-colors hover:text-gold-deep">
                 {item.label}
               </Link>
             ) : (
-              <span aria-current={index === items.length - 1 ? "page" : undefined} className="text-charcoal">
+              <span aria-current={index === items.length - 1 ? "page" : undefined} className="font-medium text-ink">
                 {item.label}
               </span>
             )}

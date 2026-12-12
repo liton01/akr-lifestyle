@@ -32,17 +32,17 @@ export function Pagination({
 
   const windowStart = Math.max(1, Math.min(page - 2, pages - 4));
   const numbers = Array.from({ length: Math.min(5, pages) }, (_, i) => windowStart + i);
-  const item = "inline-flex h-9 min-w-9 items-center justify-center rounded-md border px-3 text-sm";
+  const item = "inline-flex h-10 min-w-10 items-center justify-center rounded-full border px-3 text-sm font-medium transition-colors";
 
   return (
-    <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center justify-between gap-3">
+    <nav aria-label="Pagination" className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
       <p className="text-sm text-muted">
         Page {page} of {pages} · {total.toLocaleString("en-IN")} result{total === 1 ? "" : "s"}
       </p>
       <ul className="flex items-center gap-1">
         <li>
           {page > 1 ? (
-            <Link href={href(page - 1)} className={cn(item, "border-line hover:bg-ivory")} aria-label="Previous page">
+            <Link href={href(page - 1)} className={cn(item, "border-line bg-white hover:border-ink")} aria-label="Previous page">
               <ChevronLeft className="h-4 w-4" />
             </Link>
           ) : (
@@ -56,7 +56,7 @@ export function Pagination({
             <Link
               href={href(n)}
               aria-current={n === page ? "page" : undefined}
-              className={cn(item, n === page ? "border-ink bg-ink text-ivory" : "border-line hover:bg-ivory")}
+              className={cn(item, n === page ? "border-ink bg-ink text-ivory" : "border-line bg-white hover:border-ink")}
             >
               {n}
             </Link>
@@ -64,7 +64,7 @@ export function Pagination({
         ))}
         <li>
           {page < pages ? (
-            <Link href={href(page + 1)} className={cn(item, "border-line hover:bg-ivory")} aria-label="Next page">
+            <Link href={href(page + 1)} className={cn(item, "border-line bg-white hover:border-ink")} aria-label="Next page">
               <ChevronRight className="h-4 w-4" />
             </Link>
           ) : (

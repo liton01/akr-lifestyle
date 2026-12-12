@@ -24,8 +24,12 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
 
-  --radius-card: 0.875rem;
+  --radius-card: 1rem;
   --shadow-card: 0 1px 2px rgb(23 23 23 / 0.04), 0 8px 24px -12px rgb(23 23 23 / 0.12);
+  /* Raised state for cards on hover. */
+  --shadow-lift: 0 2px 4px rgb(23 23 23 / 0.04), 0 22px 44px -22px rgb(23 23 23 / 0.28);
+  /* Soft champagne glow under gold buttons. */
+  --shadow-gold: 0 10px 24px -12px rgb(125 101 53 / 0.75);
 }
 
 @layer base {
@@ -35,11 +39,18 @@
   }
   body {
     @apply bg-white font-sans text-ink antialiased;
+    /* Inter's open digits and straight-legged glyphs read more clearly at small sizes. */
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
   }
   h1,
   h2,
   h3 {
     @apply font-display tracking-tight;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   :focus-visible {
     outline: 2px solid var(--color-gold-dark);
@@ -82,6 +93,7 @@
     --color-danger: #f0776b;
     --color-info: #74a9de;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(0 0 0 / 0.7);
+    --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.45), 0 24px 48px -22px rgb(0 0 0 / 0.85);
   }
   [data-theme="dark"] ::selection {
     background: rgb(198 166 107 / 0.45);
@@ -110,6 +122,7 @@
     --color-danger: #b42318;
     --color-info: #2c5d8f;
     --shadow-card: 0 1px 2px rgb(23 23 23 / 0.04), 0 8px 24px -12px rgb(23 23 23 / 0.12);
+    --shadow-lift: 0 2px 4px rgb(23 23 23 / 0.04), 0 22px 44px -22px rgb(23 23 23 / 0.28);
   }
 
   /* Set for a moment while the theme flips, so every colour changes at once instead of fading. */
@@ -126,6 +139,18 @@
   .eyebrow {
     @apply text-xs font-semibold uppercase tracking-[0.2em] text-gold-dark;
   }
+  /* Eyebrow led by a short gold rule, for section headings. */
+  .eyebrow-rule {
+    @apply flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-dark;
+  }
+  .eyebrow-rule::before {
+    content: "";
+    @apply h-px w-8 bg-gradient-to-r from-gold to-gold/30;
+  }
+  /* Shared surface for storefront panels (filters, summaries, tiles). */
+  .panel {
+    @apply rounded-2xl border border-line bg-white;
+  }
   .card {
     @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
   }
@@ -133,7 +158,7 @@
     @apply font-medium text-ink underline decoration-gold decoration-2 underline-offset-4 hover:text-gold-deep;
   }
   .prose-akr {
-    @apply max-w-none text-[15px] leading-7 text-charcoal;
+    @apply max-w-none text-base leading-[1.8] text-charcoal;
   }
   .prose-akr h2 {
     @apply mt-8 mb-3 font-display text-2xl font-semibold text-ink;

@@ -84,7 +84,7 @@ export function CardMedia({
       ref={containerRef}
       data-slides={count}
       data-active-slide={index}
-      className="group/media relative touch-pan-y overflow-hidden rounded-[var(--radius-card)] bg-ivory"
+      className="group/media relative touch-pan-y overflow-hidden rounded-xl bg-ivory"
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setHovered(true);
       }}
@@ -127,7 +127,7 @@ export function CardMedia({
               priority={priority && i === 0}
               draggable={false}
               className={cn(
-                "object-cover transition-[opacity,transform] duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none",
+                "object-cover transition-[opacity,transform] duration-700 ease-out group-hover:scale-[1.05] motion-reduce:transition-none",
                 i === index ? "opacity-100" : "opacity-0",
               )}
             />

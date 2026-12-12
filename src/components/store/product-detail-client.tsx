@@ -27,8 +27,8 @@ export function ProductGallery({ images, name }: { images: { url: string; alt: s
                 aria-label={`Show image ${index + 1} of ${images.length}`}
                 aria-pressed={index === active}
                 className={cn(
-                  "block h-16 w-16 overflow-hidden rounded-lg border-2 bg-ivory sm:h-20 sm:w-20",
-                  index === active ? "border-ink" : "border-transparent hover:border-line",
+                  "block h-16 w-16 overflow-hidden rounded-xl border-2 bg-ivory transition-colors sm:h-20 sm:w-20",
+                  index === active ? "border-gold-dark shadow-sm" : "border-transparent opacity-75 hover:border-line hover:opacity-100",
                 )}
               >
                 <Image src={image.url} alt="" width={80} height={80} className="h-full w-full object-cover" />
@@ -37,7 +37,7 @@ export function ProductGallery({ images, name }: { images: { url: string; alt: s
           ))}
         </ul>
       ) : null}
-      <div className="relative aspect-square w-full overflow-hidden rounded-[var(--radius-card)] bg-ivory">
+      <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-line/70 bg-ivory">
         {current ? (
           <Image src={current.url} alt={current.alt || name} fill priority sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
         ) : null}
@@ -92,7 +92,7 @@ export function VariantPurchase({
 
       {attributes.map((attribute) => (
         <fieldset key={attribute.id}>
-          <legend className="text-sm font-medium">
+          <legend className="text-sm font-semibold text-ink">
             {attribute.name}:{" "}
             <span className="font-normal text-muted">{attribute.values.find((v) => v.id === selection[attribute.id])?.value ?? "Select"}</span>
           </legend>
@@ -109,7 +109,7 @@ export function VariantPurchase({
                   aria-label={`${attribute.name}: ${value.value}${available ? "" : " (out of stock)"}`}
                   className={cn(
                     "relative inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border px-4 text-sm transition-colors",
-                    selected ? "border-ink bg-ink text-ivory" : "border-line hover:border-ink",
+                    selected ? "border-ink bg-ink text-ivory shadow-sm" : "border-line bg-white hover:border-ink",
                     !available && "text-muted line-through decoration-muted/70",
                   )}
                 >
@@ -142,10 +142,10 @@ export function VariantPurchase({
       <form action={action} className="space-y-4">
         <input type="hidden" name="variantId" value={variant?.id ?? ""} />
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex h-12 items-center rounded-md border border-line" role="group" aria-label="Quantity">
+          <div className="inline-flex h-12 items-center overflow-hidden rounded-lg border border-line bg-white" role="group" aria-label="Quantity">
             <button
               type="button"
-              className="grid h-full w-11 place-items-center hover:bg-ivory disabled:opacity-40"
+              className="grid h-full w-11 place-items-center transition-colors hover:bg-ivory disabled:opacity-40"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               disabled={safeQuantity <= 1}
               aria-label="Decrease quantity"
@@ -157,12 +157,12 @@ export function VariantPurchase({
               value={safeQuantity}
               onChange={(e) => setQuantity(Number.parseInt(e.target.value, 10) || 1)}
               inputMode="numeric"
-              className="h-full w-12 border-x border-line text-center text-sm focus:outline-none"
+              className="h-full w-12 border-x border-line bg-transparent text-center text-sm font-semibold tabular-nums focus:outline-none"
               aria-label="Quantity"
             />
             <button
               type="button"
-              className="grid h-full w-11 place-items-center hover:bg-ivory disabled:opacity-40"
+              className="grid h-full w-11 place-items-center transition-colors hover:bg-ivory disabled:opacity-40"
               onClick={() => setQuantity((q) => Math.min(maxQuantity || 1, q + 1))}
               disabled={safeQuantity >= maxQuantity}
               aria-label="Increase quantity"

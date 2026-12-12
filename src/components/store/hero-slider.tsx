@@ -131,8 +131,8 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                     active ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
                   )}
                 >
-                  {slide.eyebrow ? <p className={cn("eyebrow", light ? "text-gold" : "text-gold-deep")}>{slide.eyebrow}</p> : null}
-                  <h2 className={cn("mt-3 text-5xl font-semibold leading-[1.04] sm:text-6xl lg:text-7xl", light ? "text-ivory" : "text-ink")}>{slide.title}</h2>
+                  {slide.eyebrow ? <p className={cn("eyebrow-rule", light ? "text-gold" : "text-gold-deep")}>{slide.eyebrow}</p> : null}
+                  <h2 className={cn("mt-4 text-5xl font-semibold leading-[1.02] tracking-[-0.02em] sm:text-6xl lg:text-7xl", light ? "text-ivory" : "text-ink")}>{slide.title}</h2>
                   {slide.subtitle ? (
                     <p className={cn("mt-5 max-w-lg text-base leading-7 sm:text-lg", light ? "text-ivory/80" : "text-charcoal")}>{slide.subtitle}</p>
                   ) : null}

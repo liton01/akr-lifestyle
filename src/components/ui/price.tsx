@@ -18,9 +18,9 @@ export function Price({
   return (
     <span className={cn("inline-flex flex-wrap items-baseline gap-x-2", className)}>
       {from ? <span className="text-xs text-muted">From</span> : null}
-      <span className={cn("font-semibold text-ink", main)}>{formatBDT(amount)}</span>
+      <span className={cn("font-semibold tracking-tight text-ink tabular-nums", main)}>{formatBDT(amount)}</span>
       {compareAt && compareAt > amount ? (
-        <span className={cn("text-muted line-through", size === "lg" ? "text-base" : "text-xs")}>
+        <span className={cn("text-muted line-through decoration-muted/60 tabular-nums", size === "lg" ? "text-base" : "text-[13px]")}>
           <span className="sr-only">Was </span>
           {formatBDT(compareAt)}
         </span>

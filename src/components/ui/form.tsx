@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const control =
-  "block w-full rounded-md border border-line bg-white px-3 text-sm text-ink placeholder:text-muted/70 shadow-sm transition-colors focus:border-gold-dark focus:outline-none focus:ring-2 focus:ring-gold/30 disabled:cursor-not-allowed disabled:bg-ivory/60 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/20";
+  "block w-full rounded-lg border border-line bg-white px-3.5 text-sm text-ink placeholder:text-muted/70 shadow-[0_1px_2px_rgb(23_23_23/0.04)] transition-[border-color,box-shadow] hover:border-gold/60 focus:border-gold-dark focus:outline-none focus:ring-2 focus:ring-gold/30 disabled:cursor-not-allowed disabled:bg-ivory/60 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/20";
 
 export function Label({ className, children, required, ...props }: ComponentProps<"label"> & { required?: boolean }) {
   return (
@@ -36,7 +36,7 @@ export function Select({ className, children, ...props }: ComponentProps<"select
 export function Checkbox({ className, label, description, ...props }: ComponentProps<"input"> & { label: ReactNode; description?: ReactNode }) {
   return (
     <label className={cn("flex cursor-pointer items-start gap-3 text-sm", className)}>
-      <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-line accent-ink" {...props} />
+      <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-line accent-gold-dark" {...props} />
       <span>
         <span className="font-medium text-ink">{label}</span>
         {description ? <span className="block text-muted">{description}</span> : null}
