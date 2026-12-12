@@ -51,6 +51,9 @@ const envSchema = z.object({
     .transform((value) => value !== "false"),
 
   CRON_SECRET: optionalString,
+
+  // ShopBuddy AI assistant (Google Gemini). Leave unset to switch the assistant off.
+  GOOGLE_GENERATIVE_AI_API_KEY: optionalString,
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;
@@ -82,4 +85,9 @@ export function siteUrl(path = ""): string {
 export function isSslcommerzConfigured(): boolean {
   const e = env();
   return Boolean(e.SSLCOMMERZ_STORE_ID && e.SSLCOMMERZ_STORE_PASSWORD);
+}
+
+/** ShopBuddy, the storefront AI assistant, runs only when a Gemini API key is set. */
+export function isAssistantConfigured(): boolean {
+  return Boolean(env().GOOGLE_GENERATIVE_AI_API_KEY);
 }

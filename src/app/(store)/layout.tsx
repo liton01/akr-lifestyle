@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { AssistantLauncher } from "@/components/store/assistant/assistant-launcher";
 import { SiteFooter } from "@/components/store/footer";
 import { AnnouncementBar, SiteHeader, buildNav } from "@/components/store/header";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
@@ -7,6 +8,7 @@ import { getCurrentUser } from "@/server/auth/session";
 import { getCategoryIndex, getSettings } from "@/server/cache";
 import { getCartOwner } from "@/server/cart-session";
 import { prisma } from "@/server/db";
+import { isAssistantConfigured } from "@/server/env";
 import { cartItemCount } from "@/server/services/cart";
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
@@ -28,6 +30,8 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         {children}
       </main>
       <SiteFooter settings={settings} nav={nav} />
+      {/* ShopBuddy, the AI shopping assistant, is for signed-in customers only. */}
+      {user && isAssistantConfigured() ? <AssistantLauncher firstName={user.name.trim().split(/\s+/)[0] || "there"} /> : null}
     </div>
   );
 }

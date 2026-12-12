@@ -46,4 +46,6 @@ export const LIMITS = {
   contact: [5, 3600],
   upload: [60, 600],
   returnRequest: [5, 3600],
+  // Per signed-in user: ShopBuddy chat messages.
+  assistant: [30, 600],
 } as const satisfies Record<string, readonly [number, number]>;
