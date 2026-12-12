@@ -109,13 +109,24 @@ function searchAttempts(term: string) {
 
 // ─── Products ────────────────────────────────────────────────────────────────
 
-async function searchProducts(input: { query?: string; minPrice?: number; maxPrice?: number; inStockOnly?: boolean }): Promise<SearchProductsResult> {
+type SearchInput = {
+  query?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  inStockOnly?: boolean;
+  /** Narrow to products on sale, new arrivals or best sellers (the shop page's own filters). */
+  collection?: "sale" | "new" | "bestseller";
+};
+
+async function searchProducts(input: SearchInput): Promise<SearchProductsResult> {
   const term = (input.query ?? "").trim().slice(0, 100);
   const ctx = await loadPricingContext(prisma);
   const filters = {
     page: 1,
     pageSize: 12,
-    sort: "popular" as const,
+    sort: input.collection === "new" ? ("newest" as const) : ("popular" as const),
+    onSale: input.collection === "sale",
+    flag: input.collection === "new" || input.collection === "bestseller" ? input.collection : undefined,
     inStock: input.inStockOnly ?? false,
     minPrice: input.minPrice === undefined ? null : Math.round(input.minPrice * 100),
     maxPrice: input.maxPrice === undefined ? null : Math.round(input.maxPrice * 100),
@@ -370,6 +381,10 @@ export function assistantTools(user: CurrentUser) {
         maxPrice: z.number().positive().optional().describe("Maximum price in BDT"),
         minPrice: z.number().nonnegative().optional().describe("Minimum price in BDT"),
         inStockOnly: z.boolean().optional().describe("Only show products that are in stock"),
+        collection: z
+          .enum(["sale", "new", "bestseller"])
+          .optional()
+          .describe("Only products on sale ('sale'), new arrivals ('new') or best sellers ('bestseller'). Use with an empty query to list them all."),
       }),
       execute: (input) => safely("searchProducts", () => searchProducts(input)),
     }),

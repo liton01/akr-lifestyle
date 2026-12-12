@@ -2,17 +2,14 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { AlertCircle, ArrowUp, Loader2, Minus, Package, RotateCcw, ShoppingBag, Sparkles, Tag } from "lucide-react";
+import { AlertCircle, ArrowUp, Loader2, Minus, RotateCcw, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { AssistantMessage, hasVisibleContent } from "./assistant-message";
+import { QUICK_SUGGESTIONS, SUGGESTION_GROUPS } from "./suggestions";
 
-const SUGGESTIONS = [
-  { Icon: ShoppingBag, label: "Show me trending handbags" },
-  { Icon: Tag, label: "Crossbody bags under ৳2,500" },
-  { Icon: Package, label: "Where is my latest order?" },
-  { Icon: RotateCcw, label: "What is your return policy?" },
-];
+const chipClass =
+  "inline-flex items-center rounded-full border border-line bg-white px-3 py-1.5 text-[13px] leading-5 text-ink transition-[border-color,background-color,color] hover:border-gold hover:bg-gold/10 hover:text-gold-deep disabled:pointer-events-none disabled:opacity-50";
 
 const transport = new DefaultChatTransport({ api: "/api/assistant" });
 
@@ -131,26 +128,27 @@ export function AssistantPanel({ open, firstName, onClose }: { open: boolean; fi
       <div className="flex-1 overflow-y-auto overscroll-contain bg-ivory/40 [scrollbar-width:thin]" aria-live="polite">
         <div className="space-y-4 px-4 py-5">
           {messages.length === 0 && (
-            <section className="assistant-message-in pt-2 text-center">
-              <BotAvatar className="mx-auto h-14 w-14 shadow-[var(--shadow-gold)]" />
-              <h3 className="mt-4 font-display text-2xl font-semibold text-ink">Hi {firstName}! How can I help?</h3>
-              <p className="mx-auto mt-1.5 max-w-xs text-sm leading-6 text-muted">
-                Ask me about products, prices and stock, or check on your orders and returns.
-              </p>
-              <div className="mt-5 grid gap-2 text-left">
-                {SUGGESTIONS.map(({ Icon, label }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => send(label)}
-                    disabled={busy}
-                    className="group flex items-center gap-3 rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink transition-[border-color,transform] hover:-translate-y-px hover:border-gold/60 disabled:opacity-50"
-                  >
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold/15 text-gold-deep transition-colors group-hover:bg-gold group-hover:text-onyx">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    {label}
-                  </button>
+            <section className="assistant-message-in pt-1">
+              <div className="text-center">
+                <BotAvatar className="mx-auto h-12 w-12 shadow-[var(--shadow-gold)]" />
+                <h3 className="mt-3 font-display text-2xl font-semibold text-ink">Hi {firstName}! How can I help?</h3>
+                <p className="mx-auto mt-1 max-w-xs text-sm leading-6 text-muted">Pick a question below, or type your own.</p>
+              </div>
+              <div className="mt-5 space-y-4">
+                {SUGGESTION_GROUPS.map(({ title, Icon, items }) => (
+                  <div key={title} role="group" aria-labelledby={`shopbuddy-group-${title}`}>
+                    <p id={`shopbuddy-group-${title}`} className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-deep">
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {title}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {items.map(({ label, prompt }) => (
+                        <button key={label} type="button" onClick={() => send(prompt)} disabled={busy} className={chipClass}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             </section>
@@ -197,6 +195,20 @@ export function AssistantPanel({ open, firstName, onClose }: { open: boolean; fi
       </div>
 
       <form onSubmit={handleSubmit} className="border-t border-line bg-white px-3 pb-2.5 pt-3">
+        {/* Once a chat has started, keep a few common questions one tap away. */}
+        {messages.length > 0 && (
+          <div
+            role="group"
+            aria-label="Quick questions"
+            className="-mx-3 mb-2.5 flex gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {QUICK_SUGGESTIONS.map(({ label, prompt }) => (
+              <button key={label} type="button" onClick={() => send(prompt)} disabled={busy} className={cn(chipClass, "shrink-0 py-1 text-xs")}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex items-end gap-2 rounded-2xl border border-line bg-white p-1.5 pl-3.5 transition-[border-color,box-shadow] focus-within:border-gold focus-within:shadow-[0_0_0_3px_rgb(198_166_107/0.18)]">
           <textarea
             ref={inputRef}
