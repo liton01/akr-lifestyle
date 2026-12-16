@@ -230,7 +230,7 @@ export async function CatalogView({
         {header}
         <div className="mt-8 grid gap-8 lg:mt-10 lg:grid-cols-[16rem_1fr] xl:gap-10">
           <aside className="hidden lg:block">
-            <div className="panel sticky top-36 max-h-[calc(100vh-10rem)] overflow-y-auto p-5 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">{renderFilters("sidebar")}</div>
+            <div className="panel sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto p-5 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">{renderFilters("sidebar")}</div>
           </aside>
           <div>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-ivory/40 px-4 py-2.5">

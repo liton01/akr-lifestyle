@@ -12,6 +12,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     ],
   },
   {
+    label: "AKR AI",
+    items: [
+      { href: "/admin/ai", label: "AI dashboard", icon: "ai", permission: "ai:use" },
+      { href: "/admin/ai/approvals", label: "AI approvals", icon: "approvals", permission: "ai:use" },
+    ],
+  },
+  {
     label: "Sales",
     items: [
       { href: "/admin/orders", label: "Orders", icon: "orders", permission: "order:read" },

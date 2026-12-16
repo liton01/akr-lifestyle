@@ -48,4 +48,7 @@ export const LIMITS = {
   returnRequest: [5, 3600],
   // Per signed-in user: ShopBuddy chat messages.
   assistant: [30, 600],
+  // Per staff member: AKR AI chat messages, and approval decisions.
+  aiChat: [40, 600],
+  aiDecision: [30, 600],
 } as const satisfies Record<string, readonly [number, number]>;

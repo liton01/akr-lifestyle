@@ -16,7 +16,7 @@ const LINKS = [
 export function AccountNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Account" className="lg:sticky lg:top-36 lg:h-fit">
+    <nav aria-label="Account" className="lg:sticky lg:top-32 lg:h-fit">
       <ul className="flex gap-1 overflow-x-auto lg:flex-col">
         {LINKS.map(({ href, label, Icon }) => {
           const active = href === "/account" ? pathname === href : pathname.startsWith(href);

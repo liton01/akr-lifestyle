@@ -101,7 +101,7 @@ export default async function CartPage() {
           </Link>
         </section>
 
-        <aside className="h-fit space-y-6 lg:sticky lg:top-36" aria-label="Order summary">
+        <aside className="h-fit space-y-6 lg:sticky lg:top-32" aria-label="Order summary">
           <div className="card space-y-5 p-6">
             <h2 className="text-2xl font-semibold">Order summary</h2>
             <CouponForm appliedCode={cart.couponCode} error={cart.couponError} />

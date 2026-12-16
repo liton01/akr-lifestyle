@@ -3,6 +3,7 @@
 import {
   BarChart3,
   Bell,
+  CircleCheckBig,
   FolderTree,
   Gauge,
   Image as ImageIcon,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   SlidersHorizontal,
+  Sparkles,
   Tag,
   Ticket,
   Truck,
@@ -49,6 +51,8 @@ const ICONS: Record<string, typeof Gauge> = {
   staff: ShieldCheck,
   notifications: Bell,
   audit: ScrollText,
+  ai: Sparkles,
+  approvals: CircleCheckBig,
 };
 
 export function AdminSidebar({ groups, storeName }: { groups: AdminNavGroup[]; storeName: string }) {

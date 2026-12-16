@@ -12,9 +12,9 @@ const navLinkClass =
   "relative inline-flex items-center gap-1 whitespace-nowrap py-1 font-medium text-ivory/75 transition-colors hover:text-gold xl:text-[13px] xl:uppercase xl:tracking-[0.1em] " +
   "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-300 " +
   "hover:after:scale-x-100 focus-visible:after:scale-x-100";
-const shopAllItemClass = "flex h-full items-center border-r border-ivory/15 pr-5 xl:pr-7";
+const shopAllItemClass = "flex h-5 items-center border-r border-ivory/15 pr-5 xl:pr-7";
 const offersClass =
-  "inline-flex h-8 items-center gap-1.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark px-4 text-[13px] font-semibold text-onyx shadow-[0_6px_16px_-8px_rgb(125_101_53/0.9)] transition hover:brightness-105";
+  "inline-flex h-7 items-center gap-1.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark px-3.5 text-[13px] font-semibold text-onyx shadow-[0_6px_16px_-8px_rgb(125_101_53/0.9)] transition hover:brightness-105";
 
 const MORE = "__more";
 /** Categories shown before the bar has been measured in the browser; the rest wait in "More". */
@@ -105,7 +105,7 @@ export function MainNav({ nav }: { nav: NavCategory[] }) {
 
   return (
     <nav aria-label="Main" className="relative hidden border-t border-ivory/10 bg-ink lg:block">
-      <ul ref={listRef} className="container-page flex h-12 items-center gap-5 text-sm xl:gap-7">
+      <ul ref={listRef} className="container-page flex h-11 items-center gap-5 text-sm xl:gap-7">
         {/* "Shop all" leads the bar in the same type as the categories, set apart by a gold diamond and a hairline. */}
         <li className={shopAllItemClass}>
           <Link href="/shop" className={cn(navLinkClass, "gap-2.5 font-semibold text-ivory")}>

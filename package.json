@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.121",
+    "@ai-sdk/openai": "4.0.118",
     "@ai-sdk/react": "4.0.177",
     "@aws-sdk/client-s3": "3.1152.0",
     "@prisma/client": "6.19.3",

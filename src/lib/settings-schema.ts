@@ -141,6 +141,27 @@ export const commerceSettingsSchema = z.object({
   maxQuantityPerLine: z.number().int().min(1).max(100),
 });
 
+/** Staff AI assistant ("AKR AI"). API keys are never stored here; they live in the environment. */
+export const AI_PROVIDERS = ["google", "openai"] as const;
+export const aiSettingsSchema = z.object({
+  enabled: z.boolean(),
+  provider: z.enum(AI_PROVIDERS),
+  /** Default model id for the selected provider, e.g. "gemini-3.5-flash-lite" or "gpt-4.1-mini". */
+  model: z.string().trim().min(1).max(100),
+  /** Models staff may pick in their own AI preferences (same provider). */
+  allowedModels: z.array(z.string().trim().min(1).max(100)).max(20),
+  /** Extra instructions added to the assistant's system prompt (tone, store-specific rules). */
+  instructions: z.string().trim().max(4_000),
+  /** Maximum tool calls the assistant may make for one reply. */
+  maxToolSteps: z.number().int().min(1).max(12),
+  /** How many earlier messages are sent to the model with each request. */
+  historyMessages: z.number().int().min(4).max(60),
+  /** Minutes before an unanswered AI action request expires. */
+  approvalExpiryMinutes: z.number().int().min(5).max(1_440),
+  /** Mask customer phone numbers and emails in data sent to the AI provider. */
+  maskCustomerContacts: z.boolean(),
+});
+
 export const SETTINGS_SCHEMAS = {
   general: generalSettingsSchema,
   social: socialSettingsSchema,
@@ -150,6 +171,7 @@ export const SETTINGS_SCHEMAS = {
   footer: footerSettingsSchema,
   content: contentSettingsSchema,
   commerce: commerceSettingsSchema,
+  ai: aiSettingsSchema,
 } as const;
 
 export type SettingsGroup = keyof typeof SETTINGS_SCHEMAS;

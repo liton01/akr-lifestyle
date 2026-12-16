@@ -120,7 +120,7 @@ export function SearchAutocomplete({ placeholder = "Search products, brands…",
         Search products
       </label>
       <div className="relative">
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-gold" aria-hidden="true" />
+        <Search className={cn("pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gold", dark ? "h-4 w-4" : "h-[18px] w-[18px]")} aria-hidden="true" />
         <input
           id={inputId}
           name="q"
@@ -144,15 +144,23 @@ export function SearchAutocomplete({ placeholder = "Search products, brands…",
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className={cn("h-11 w-full rounded-full border pl-11 pr-12 text-sm transition placeholder:text-muted/80 focus:border-gold focus:outline-none focus:ring-4 focus:ring-gold/15 lg:h-12 [&::-webkit-search-cancel-button]:hidden", dark ? "border-gold/45 bg-ink/90 text-ivory placeholder:text-ivory/50 hover:border-gold focus:bg-ink" : "border-line bg-ivory/60 text-ink shadow-[inset_0_1px_2px_rgb(23_23_23/0.04)] hover:border-gold/60 focus:bg-white lg:pr-32")}
+          className={cn(
+            "w-full rounded-full border pl-11 text-sm transition placeholder:text-muted/80 focus:border-gold focus:outline-none focus:ring-4 focus:ring-gold/15 [&::-webkit-search-cancel-button]:hidden",
+            dark
+              ? "h-10 border-ivory/15 bg-ivory/[0.06] pr-11 text-ivory placeholder:text-ivory/45 hover:border-gold/60 focus:bg-ink"
+              : "h-11 border-line bg-ivory/60 pr-12 text-ink shadow-[inset_0_1px_2px_rgb(23_23_23/0.04)] hover:border-gold/60 focus:bg-white lg:h-12 lg:pr-32",
+          )}
         />
-        {loading ? <Spinner className="absolute right-[6.5rem] top-1/2 -translate-y-1/2 text-gold-dark" /> : null}
+        {loading ? <Spinner className={cn("absolute top-1/2 -translate-y-1/2 text-gold-dark", dark ? "right-11" : "right-[6.5rem]")} /> : null}
         <button
           type="submit"
           aria-label={dark ? "Search products" : undefined}
-          className={cn("absolute right-1 top-1/2 inline-flex h-9 -translate-y-1/2 items-center rounded-full px-4 text-sm font-semibold transition-colors hover:brightness-110 lg:h-10", dark ? "bg-gold text-onyx lg:h-8 lg:w-8 lg:justify-center lg:p-0" : "bg-ink px-5 text-ivory hover:bg-ink-soft hover:text-gold-light")}
+          className={cn(
+            "absolute right-1 top-1/2 inline-flex -translate-y-1/2 items-center rounded-full text-sm font-semibold transition hover:brightness-110",
+            dark ? "h-8 w-8 justify-center bg-gradient-to-br from-gold-light to-gold text-onyx" : "h-9 bg-ink px-5 text-ivory hover:bg-ink-soft hover:text-gold-light lg:h-10",
+          )}
         >
-          {dark ? <Search className="h-4 w-4" aria-hidden="true" /> : "Search"}
+          {dark ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : "Search"}
         </button>
       </div>
 

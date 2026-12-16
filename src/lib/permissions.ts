@@ -35,6 +35,11 @@ export const PERMISSIONS = {
   "reports:inventory": ["ADMIN", "STORE_MANAGER", "INVENTORY_MANAGER"],
   "audit:view": ["ADMIN"],
   "messages:read": ["ADMIN", "STORE_MANAGER"],
+
+  // Staff AI assistant. The tools offered still depend on the user's other permissions, and an AI
+  // action can only be approved by someone holding that action's own permission.
+  "ai:use": ["ADMIN", "STORE_MANAGER", "INVENTORY_MANAGER"],
+  "ai:manage": ["ADMIN"], // AI settings and everyone's AI activity
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

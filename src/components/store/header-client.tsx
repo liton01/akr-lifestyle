@@ -212,7 +212,7 @@ export function AccountMenu({ name, isStaff }: { name: string; isStaff: boolean 
           bottom={
             <span className="inline-flex items-center gap-1">
               My account
-              <ChevronDown className="h-3.5 w-3.5 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+              <ChevronDown className="h-3.5 w-3.5 text-ivory/45 transition-transform group-open:rotate-180" aria-hidden="true" />
             </span>
           }
           dark

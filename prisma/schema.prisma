@@ -153,6 +153,35 @@ enum AttributeDisplayType {
   COLOR
 }
 
+enum AiMessageRole {
+  USER
+  ASSISTANT
+}
+
+enum AiToolExecutionStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+  /// Refused before running (missing permission or invalid input).
+  DENIED
+}
+
+enum AiApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  EXECUTED
+  FAILED
+}
+
+enum AiLanguage {
+  AUTO
+  ENGLISH
+  BANGLA
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Identity (tables used by Better Auth + store-specific fields)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -183,6 +212,12 @@ model User {
   refundsCreated     Refund[]
   auditLogs          AuditLog[]
   settingsUpdated    Setting[]
+
+  aiConversations      AiConversation[]
+  aiToolExecutions     AiToolExecution[]
+  aiApprovalsRequested AiActionApproval[] @relation("AiApprovalRequestedBy")
+  aiApprovalsDecided   AiActionApproval[] @relation("AiApprovalDecidedBy")
+  aiPreference         AiUserPreference?
 
   @@index([role])
   @@index([createdAt])
@@ -933,4 +968,133 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([action, createdAt])
   @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AI assistant (staff): conversations, messages, tool executions, approvals, preferences.
+// AI configuration is the "ai" group in Setting; AI audit events go to AuditLog.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A staff member's chat thread with the AI assistant. Deleting it removes its messages;
+/// tool executions and approvals are kept (conversationId set to null) for the audit trail.
+model AiConversation {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String   @default("New conversation")
+  /// Model used for the latest reply, e.g. "gpt-4.1-mini".
+  model         String?
+  lastMessageAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  messages       AiMessage[]
+  toolExecutions AiToolExecution[]
+  approvals      AiActionApproval[]
+
+  @@index([userId, lastMessageAt])
+}
+
+/// One chat message. `parts` holds the structured message parts (text, tool calls and results)
+/// so the conversation can be shown again exactly; `content` is its plain text.
+model AiMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           AiMessageRole
+  content        String
+  parts          Json
+  model          String?
+  inputTokens    Int?
+  outputTokens   Int?
+  finishReason   String?
+  errorMessage   String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  toolExecutions AiToolExecution[]
+
+  @@index([conversationId, createdAt])
+}
+
+/// Every tool the assistant ran: who asked, the validated input, a size-limited result,
+/// the outcome and timing. Kept when the conversation is deleted.
+model AiToolExecution {
+  id             String                @id @default(cuid())
+  conversationId String?
+  conversation   AiConversation?       @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  messageId      String?
+  message        AiMessage?            @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  userId         String?
+  user           User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// The provider's id for this call, used to match results to calls.
+  toolCallId     String
+  toolName       String
+  /// Permission the tool required (from src/lib/permissions.ts).
+  permission     String?
+  input          Json
+  /// Result, truncated to a size limit.
+  output         Json?
+  status         AiToolExecutionStatus @default(RUNNING)
+  errorCode      String?
+  errorMessage   String?
+  durationMs     Int?
+  completedAt    DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  approval AiActionApproval?
+
+  @@index([conversationId, createdAt])
+  @@index([userId, createdAt])
+  @@index([toolName, createdAt])
+  @@index([status, createdAt])
+}
+
+/// A change the assistant proposed (e.g. "mark order AKR… as Shipped"). Nothing runs until a
+/// staff member who holds `requiredPermission` approves it; the payload is re-validated then.
+model AiActionApproval {
+  id                 String           @id @default(cuid())
+  conversationId     String?
+  conversation       AiConversation?  @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  toolExecutionId    String?          @unique
+  toolExecution      AiToolExecution? @relation(fields: [toolExecutionId], references: [id], onDelete: SetNull)
+  requestedById      String?
+  requestedBy        User?            @relation("AiApprovalRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  /// Registered action key, e.g. "order.updateStatus".
+  actionType         String
+  /// Plain-language description shown in the confirmation dialog.
+  summary            String
+  payload            Json
+  requiredPermission String
+  entityType         String?
+  entityId           String?
+  status             AiApprovalStatus @default(PENDING)
+  decidedById        String?
+  decidedBy          User?            @relation("AiApprovalDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt          DateTime?
+  decisionNote       String?
+  executedAt         DateTime?
+  result             Json?
+  errorMessage       String?
+  expiresAt          DateTime
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([requestedById, createdAt])
+  @@index([conversationId])
+  @@index([entityType, entityId])
+}
+
+/// Per-user assistant preferences (one row per user, created on first change).
+model AiUserPreference {
+  userId          String     @id
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  language        AiLanguage @default(AUTO)
+  /// Preferred model; must be one of the models allowed in the AI settings.
+  model           String?
+  showSuggestions Boolean    @default(true)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 }

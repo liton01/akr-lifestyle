@@ -46,18 +46,18 @@ export function SiteHeader({
   const cartLabel = `Shopping cart, ${cartCount} item${cartCount === 1 ? "" : "s"}`;
   return (
     <StickyHeader>
-      <div className="theme-light container-page flex h-[68px] items-center gap-2 bg-ink text-ivory sm:gap-3 lg:h-20 lg:gap-8">
+      <div className="theme-light container-page flex h-16 items-center gap-2 bg-ink text-ivory sm:gap-3 lg:gap-8">
         <MobileMenu
           nav={nav}
           user={user ? { name: user.name, isStaff: isStaffRole(user.role) } : null}
           phone={settings.general.contactPhone}
           theme={theme}
         />
-        <Logo storeName={settings.general.storeName} logoUrl={settings.general.logoUrl || undefined} inverted />
+        <Logo storeName={settings.general.storeName} logoUrl={settings.general.logoUrl || undefined} inverted compact />
 
-        <SearchAutocomplete className="mx-auto hidden w-full max-w-[360px] md:block" dark />
+        <SearchAutocomplete className="mx-auto hidden w-full max-w-[440px] md:block" dark />
 
-        <div className="ml-auto flex items-center gap-0.5 md:ml-0 lg:gap-5">
+        <div className="ml-auto flex items-center gap-0.5 md:ml-0 lg:gap-4">
           <Link href="/search" className="group md:hidden" aria-label="Search">
             <HeaderActionIcon dark>
               <Search className="h-5 w-5" />
@@ -84,7 +84,7 @@ export function SiteHeader({
             <HeaderActionIcon dark>
               <ShoppingBag className="h-[18px] w-[18px]" />
               {cartCount > 0 ? (
-                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-gradient-to-br from-gold-light to-gold px-1 text-[10px] font-bold text-onyx ring-2 ring-white">
+                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-gradient-to-br from-gold-light to-gold px-1 text-[10px] font-bold text-onyx ring-2 ring-ink">
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>
               ) : null}

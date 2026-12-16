@@ -285,7 +285,7 @@ export function CheckoutForm({ districts, addresses, defaults, initialQuote, ini
         </section>
       </div>
 
-      <aside className="h-fit space-y-5 lg:sticky lg:top-36" aria-label="Order summary">
+      <aside className="h-fit space-y-5 lg:sticky lg:top-32" aria-label="Order summary">
         <div className="card space-y-5 p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-semibold">Summary</h2>

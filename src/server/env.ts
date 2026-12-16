@@ -52,8 +52,10 @@ const envSchema = z.object({
 
   CRON_SECRET: optionalString,
 
-  // ShopBuddy AI assistant (Google Gemini). Leave unset to switch the assistant off.
+  // AI providers. ShopBuddy (customers) uses Gemini; the staff assistant uses the provider chosen in
+  // Admin → AI settings. Keys are read only on the server and never stored in the database.
   GOOGLE_GENERATIVE_AI_API_KEY: optionalString,
+  OPENAI_API_KEY: optionalString,
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;
