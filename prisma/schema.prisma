@@ -12,6 +12,8 @@
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["postgresqlExtensions"]
+  // "native" = this machine; "rhel-openssl-3.0.x" = serverless hosts on Node 20+ (Netlify, Vercel, AWS Lambda)
+  binaryTargets   = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
