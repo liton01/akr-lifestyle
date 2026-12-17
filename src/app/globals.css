@@ -244,10 +244,43 @@
 .assistant-typing-dot:nth-child(3) {
   animation-delay: 0.3s;
 }
+/* Floating mini-cart tab: slides in from the right edge; the item count bumps when it changes. */
+@keyframes mini-cart-in {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.mini-cart-in {
+  animation: mini-cart-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes mini-cart-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.28);
+    color: var(--color-gold);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.mini-cart-bump {
+  display: inline-block;
+  animation: mini-cart-bump 0.5s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .assistant-panel-in,
   .assistant-message-in,
-  .assistant-typing-dot {
+  .assistant-typing-dot,
+  .mini-cart-in,
+  .mini-cart-bump {
     animation: none;
   }
 }

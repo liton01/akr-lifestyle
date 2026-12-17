@@ -1,20 +1,34 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { AssistantLauncher } from "@/components/store/assistant/assistant-launcher";
+import { AssistantLauncher, AssistantSignInButton } from "@/components/store/assistant/assistant-launcher";
 import { SiteFooter } from "@/components/store/footer";
 import { AnnouncementBar, SiteHeader, buildNav } from "@/components/store/header";
+import { MiniCartTab } from "@/components/store/mini-cart-tab";
+import { formatBDT } from "@/lib/money";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { getCurrentUser } from "@/server/auth/session";
 import { getCategoryIndex, getSettings } from "@/server/cache";
 import { getCartOwner } from "@/server/cart-session";
 import { prisma } from "@/server/db";
 import { isAssistantConfigured } from "@/server/env";
-import { cartItemCount } from "@/server/services/cart";
+import { cartItemCount, getCartView } from "@/server/services/cart";
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   const [settings, categories, user] = await Promise.all([getSettings(), getCategoryIndex(), getCurrentUser()]);
   const owner = await getCartOwner();
   const count = await cartItemCount(prisma, owner);
+  // Price the cart for the floating mini-cart tab only when it has items. Items after their
+  // discounts and any coupon, before delivery (the district is not known yet). If pricing fails,
+  // the tab still shows the count and links to the cart.
+  const cartTotal =
+    count > 0
+      ? await getCartView(prisma, owner, {
+          freeDeliveryEnabled: settings.commerce.freeDeliveryEnabled,
+          maxPerLine: settings.commerce.maxQuantityPerLine,
+        })
+          .then(({ totals }) => formatBDT(Math.max(0, totals.merchandiseTotal - totals.couponDiscount)))
+          .catch(() => null)
+      : null;
   const nav = buildNav(categories);
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
@@ -30,8 +44,10 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         {children}
       </main>
       <SiteFooter settings={settings} nav={nav} />
-      {/* ShopBuddy, the AI shopping assistant, is for signed-in customers only. */}
-      {user && isAssistantConfigured() ? <AssistantLauncher firstName={user.name.trim().split(/\s+/)[0] || "there"} /> : null}
+      <MiniCartTab count={count} totalLabel={cartTotal} />
+      {/* ShopBuddy, the AI shopping assistant, chats with signed-in customers only. Signed-out
+          visitors see the same button, which takes them to sign in. */}
+      {isAssistantConfigured() ? user ? <AssistantLauncher firstName={user.name.trim().split(/\s+/)[0] || "there"} /> : <AssistantSignInButton /> : null}
     </div>
   );
 }

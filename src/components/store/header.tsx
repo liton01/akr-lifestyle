@@ -1,4 +1,4 @@
-import { Package, Phone, Search, ShoppingBag, Sparkles, User } from "lucide-react";
+import { Phone, Search, ShoppingBag, Sparkles, Truck, User } from "lucide-react";
 import Link from "next/link";
 import type { StoreSettings } from "@/lib/settings-schema";
 import { isStaffRole } from "@/lib/permissions";
@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { CurrentUser } from "@/server/auth/session";
 import type { CategoryIndex } from "@/server/services/categories";
 import { AccountMenu, MobileMenu, StickyHeader } from "./header-client";
-import { HeaderActionIcon, HeaderActionText } from "./header-parts";
+import { HeaderStackItem } from "./header-parts";
 import type { Theme } from "@/lib/theme";
 import { Logo } from "./logo";
 import { MainNav } from "./main-nav";
@@ -46,56 +46,42 @@ export function SiteHeader({
   const cartLabel = `Shopping cart, ${cartCount} item${cartCount === 1 ? "" : "s"}`;
   return (
     <StickyHeader>
-      <div className="theme-light container-page flex h-16 items-center gap-2 bg-ink text-ivory sm:gap-3 lg:gap-8">
-        <MobileMenu
-          nav={nav}
-          user={user ? { name: user.name, isStaff: isStaffRole(user.role) } : null}
-          phone={settings.general.contactPhone}
-          theme={theme}
-        />
-        <Logo storeName={settings.general.storeName} logoUrl={settings.general.logoUrl || undefined} inverted compact />
+      {/* Search row: logo, a wide search bar and labelled actions. Follows light/dark mode. */}
+      <div className="border-b border-line/70">
+        <div className="container-page flex h-16 items-center gap-2 sm:gap-3 lg:h-[76px] lg:gap-6">
+          <MobileMenu
+            nav={nav}
+            user={user ? { name: user.name, isStaff: isStaffRole(user.role) } : null}
+            phone={settings.general.contactPhone}
+            theme={theme}
+          />
+          <Logo storeName={settings.general.storeName} logoUrl={settings.general.logoUrl || undefined} compact />
 
-        <SearchAutocomplete className="mx-auto hidden w-full max-w-[440px] md:block" dark />
+          <SearchAutocomplete className="mx-auto hidden min-w-0 flex-1 md:block lg:max-w-[680px]" placeholder="Search bags, dresses, gadgets…" />
 
-        <div className="ml-auto flex items-center gap-0.5 md:ml-0 lg:gap-4">
-          <Link href="/search" className="group md:hidden" aria-label="Search">
-            <HeaderActionIcon dark>
-              <Search className="h-5 w-5" />
-            </HeaderActionIcon>
-          </Link>
-          <ThemeToggle initial={theme} className="hidden md:block" dark />
-          <Link href="/track-order" className="group hidden items-center gap-2.5 xl:flex">
-            <HeaderActionIcon dark>
-              <Package className="h-[18px] w-[18px]" />
-            </HeaderActionIcon>
-            <HeaderActionText top="Where’s my order?" bottom="Track order" dark />
-          </Link>
-          {user ? (
-            <AccountMenu name={user.name} isStaff={isStaffRole(user.role)} />
-          ) : (
-            <Link href="/login" className="group flex items-center gap-2.5" aria-label="Sign in">
-              <HeaderActionIcon dark>
-                <User className="h-[18px] w-[18px]" />
-              </HeaderActionIcon>
-              <HeaderActionText top="Welcome" bottom="Sign in" dark />
+          <div className="ml-auto flex items-center gap-0.5 md:ml-0 lg:gap-1.5">
+            <Link href="/search" className="group md:hidden" aria-label="Search">
+              <HeaderStackItem icon={<Search className="h-[22px] w-[22px]" strokeWidth={1.6} />} label="Search" />
             </Link>
-          )}
-          <Link href="/cart" className="group flex items-center gap-2.5" aria-label={cartLabel}>
-            <HeaderActionIcon dark>
-              <ShoppingBag className="h-[18px] w-[18px]" />
-              {cartCount > 0 ? (
-                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-gradient-to-br from-gold-light to-gold px-1 text-[10px] font-bold text-onyx ring-2 ring-ink">
-                  {cartCount > 99 ? "99+" : cartCount}
-                </span>
-              ) : null}
-            </HeaderActionIcon>
-            <HeaderActionText top="My bag" bottom={`${cartCount} item${cartCount === 1 ? "" : "s"}`} dark />
-          </Link>
+            <Link href="/track-order" className="group hidden lg:block">
+              <HeaderStackItem icon={<Truck className="h-[22px] w-[22px]" strokeWidth={1.6} />} label="Track order" />
+            </Link>
+            {user ? (
+              <AccountMenu name={user.name} isStaff={isStaffRole(user.role)} />
+            ) : (
+              <Link href="/login" className="group" aria-label="Sign in">
+                <HeaderStackItem icon={<User className="h-[22px] w-[22px]" strokeWidth={1.6} />} label="Sign in" />
+              </Link>
+            )}
+            <Link href="/cart" className="group" aria-label={cartLabel}>
+              <HeaderStackItem icon={<ShoppingBag className="h-[22px] w-[22px]" strokeWidth={1.6} />} label="Cart" count={cartCount} />
+            </Link>
+            <ThemeToggle initial={theme} className="hidden md:block" stacked />
+          </div>
         </div>
       </div>
 
       <MainNav nav={nav} />
-      {/* Champagne hairline under the header. */}
       <div className="h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" aria-hidden="true" />
     </StickyHeader>
   );

@@ -9,7 +9,7 @@ import type { NavCategory } from "./header";
 
 /** Category links: uppercase and letter-spaced on wide screens, with a gold underline that draws in on hover. */
 const navLinkClass =
-  "relative inline-flex items-center gap-1 whitespace-nowrap py-1 font-medium text-ivory/75 transition-colors hover:text-gold xl:text-[13px] xl:uppercase xl:tracking-[0.1em] " +
+  "relative inline-flex items-center gap-1 whitespace-nowrap py-1 font-medium text-ivory/85 transition-colors hover:text-gold xl:text-[13px] xl:uppercase xl:tracking-[0.1em] " +
   "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-300 " +
   "hover:after:scale-x-100 focus-visible:after:scale-x-100";
 const shopAllItemClass = "flex h-5 items-center border-r border-ivory/15 pr-5 xl:pr-7";
@@ -104,9 +104,15 @@ export function MainNav({ nav }: { nav: NavCategory[] }) {
   });
 
   return (
-    <nav aria-label="Main" className="relative hidden border-t border-ivory/10 bg-ink lg:block">
+    <nav aria-label="Main" className="theme-light relative hidden bg-ink lg:block">
       <ul ref={listRef} className="container-page flex h-11 items-center gap-5 text-sm xl:gap-7">
-        {/* "Shop all" leads the bar in the same type as the categories, set apart by a gold diamond and a hairline. */}
+        {/* The gold "Offers" pill leads the bar, then "Shop all" (gold diamond + hairline), then the categories. */}
+        <li>
+          <Link href="/offers" className={offersClass}>
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Offers
+          </Link>
+        </li>
         <li className={shopAllItemClass}>
           <Link href="/shop" className={cn(navLinkClass, "gap-2.5 font-semibold text-ivory")}>
             <span className="h-[7px] w-[7px] rotate-45 bg-gradient-to-br from-gold-light to-gold-dark" aria-hidden="true" />
@@ -151,12 +157,6 @@ export function MainNav({ nav }: { nav: NavCategory[] }) {
         <li>
           <Link href="/brands" className={navLinkClass}>
             Brands
-          </Link>
-        </li>
-        <li className="ml-auto">
-          <Link href="/offers" className={offersClass}>
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Offers
           </Link>
         </li>
       </ul>

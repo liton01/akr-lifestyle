@@ -25,7 +25,8 @@ const INTERVAL_MS = 6500;
 const SWIPE_PX = 50;
 
 /**
- * Full-width homepage hero carousel driven by HOME_HERO banners (Admin → Banners).
+ * Homepage hero carousel driven by HOME_HERO banners (Admin → Banners), shown as a rounded card
+ * beside the promo banners.
  * Crossfades between slides and auto-advances, pausing on hover, keyboard focus, a hidden
  * tab, the pause button, or when the visitor prefers reduced motion. Supports arrows, dots,
  * swipe and the left/right arrow keys. Off-screen slides are inert so links stay in order.
@@ -63,7 +64,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Featured collections"
-      className="theme-light relative h-[78svh] min-h-[480px] max-h-[760px] overflow-hidden bg-ink"
+      className="theme-light relative h-[460px] overflow-hidden rounded-2xl bg-ink shadow-[0_18px_40px_-28px_rgb(23_23_23/0.8)] sm:h-[420px] lg:h-[460px]"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -104,8 +105,8 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                 alt=""
                 fill
                 priority={i === 0}
-                sizes="100vw"
-                className={cn("object-cover", slide.mobileImageUrl ? "hidden md:block" : "object-[72%_50%] md:object-center")}
+                sizes="(min-width: 1024px) 66vw, 100vw"
+                className={cn("object-cover", slide.mobileImageUrl ? "hidden md:block" : "object-[72%_50%] md:object-[65%_50%]")}
               />
               {slide.mobileImageUrl ? (
                 <Image src={slide.mobileImageUrl} alt="" fill priority={i === 0} sizes="100vw" className="object-cover md:hidden" />
@@ -124,20 +125,20 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                 )}
               />
 
-              <div className="container-page relative flex h-full items-end pb-28 md:items-center md:pb-0">
+              <div className="relative flex h-full items-end px-6 pb-20 sm:px-10 md:items-center md:pb-0 lg:px-12">
                 <div
                   className={cn(
-                    "max-w-xl transition duration-700 delay-150 ease-out motion-reduce:translate-y-0 motion-reduce:transition-none",
+                    "max-w-md transition lg:max-w-lg duration-700 delay-150 ease-out motion-reduce:translate-y-0 motion-reduce:transition-none",
                     active ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
                   )}
                 >
                   {slide.eyebrow ? <p className={cn("eyebrow-rule", light ? "text-gold" : "text-gold-deep")}>{slide.eyebrow}</p> : null}
-                  <h2 className={cn("mt-4 text-5xl font-semibold leading-[1.02] tracking-[-0.02em] sm:text-6xl lg:text-7xl", light ? "text-ivory" : "text-ink")}>{slide.title}</h2>
+                  <h2 className={cn("mt-3 text-[2.5rem] font-semibold leading-[1.02] tracking-[-0.02em] sm:text-5xl lg:text-[3.6rem]", light ? "text-ivory" : "text-ink")}>{slide.title}</h2>
                   {slide.subtitle ? (
-                    <p className={cn("mt-5 max-w-lg text-base leading-7 sm:text-lg", light ? "text-ivory/80" : "text-charcoal")}>{slide.subtitle}</p>
+                    <p className={cn("mt-4 max-w-md text-[15px] leading-6 sm:text-base sm:leading-7", light ? "text-ivory/80" : "text-charcoal")}>{slide.subtitle}</p>
                   ) : null}
                   {slide.linkUrl || slide.secondaryLinkUrl ? (
-                    <div className="mt-8 flex flex-wrap gap-3">
+                    <div className="mt-6 flex flex-wrap gap-3 lg:mt-7">
                       {slide.linkUrl ? (
                         <ButtonLink href={slide.linkUrl} variant={light ? "gold" : "primary"} size="lg">
                           {slide.ctaLabel || "Shop now"}
@@ -159,8 +160,8 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       </div>
 
       {count > 1 ? (
-        <div className="absolute inset-x-0 bottom-6 z-20">
-          <div className="container-page flex items-center justify-between gap-4">
+        <div className="absolute inset-x-0 bottom-4 z-20">
+          <div className="flex items-center justify-between gap-4 px-6 sm:px-10 lg:px-12">
             <div className="flex items-center gap-2" role="group" aria-label="Choose a slide">
               {slides.map((slide, i) => (
                 <button
@@ -214,7 +215,7 @@ function ControlButton({ light, onClick, label, children }: { light: boolean; on
       onClick={onClick}
       aria-label={label}
       className={cn(
-        "grid h-10 w-10 place-items-center rounded-full border backdrop-blur-sm transition-colors",
+        "grid h-9 w-9 place-items-center rounded-full border backdrop-blur-sm transition-colors",
         light ? "border-ivory/40 bg-ink/20 text-ivory hover:bg-ivory hover:text-ink" : "border-ink/30 bg-white/40 text-ink hover:bg-ink hover:text-ivory",
       )}
     >

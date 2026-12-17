@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { signOutAction } from "@/server/actions/auth";
 import type { Theme } from "@/lib/theme";
 import type { NavCategory } from "./header";
-import { HeaderActionIcon, HeaderActionText } from "./header-parts";
+import { HeaderActionIcon, HeaderStackItem } from "./header-parts";
 import { ThemeSwitch } from "./theme-toggle";
 
 function subscribeScroll(callback: () => void) {
@@ -16,13 +16,13 @@ function subscribeScroll(callback: () => void) {
   return () => window.removeEventListener("scroll", callback);
 }
 
-/** Sticky header shell that gains a soft shadow once the page has scrolled. */
+/** Sticky header shell (light search row + black category bar) that gains a soft shadow once scrolled. */
 export function StickyHeader({ children }: { children: ReactNode }) {
   const scrolled = useSyncExternalStore(subscribeScroll, () => window.scrollY > 8, () => false);
   return (
     <header
       className={cn(
-        "theme-light sticky top-0 z-40 bg-ink text-ivory backdrop-blur transition-shadow duration-300 supports-[backdrop-filter]:bg-ink/95",
+        "sticky top-0 z-40 bg-white text-ink backdrop-blur transition-shadow duration-300 supports-[backdrop-filter]:bg-white/95",
         scrolled && "shadow-[0_12px_32px_-20px_rgb(23_23_23/0.45)]",
       )}
     >
@@ -51,7 +51,7 @@ export function MobileMenu({ nav, user, phone, theme }: { nav: NavCategory[]; us
   return (
     <>
       <button type="button" className="group lg:hidden" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
-        <HeaderActionIcon dark>
+        <HeaderActionIcon>
           <Menu className="h-5 w-5" />
         </HeaderActionIcon>
       </button>
@@ -203,19 +203,15 @@ export function AccountMenu({ name, isStaff }: { name: string; isStaff: boolean 
 
   return (
     <details ref={ref} className="group relative">
-      <summary className="flex cursor-pointer list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden" aria-label="Account menu">
-        <HeaderActionIcon dark>
-          <User className="h-[18px] w-[18px]" />
-        </HeaderActionIcon>
-        <HeaderActionText
-          top={`Hello, ${firstName}`}
-          bottom={
-            <span className="inline-flex items-center gap-1">
-              My account
-              <ChevronDown className="h-3.5 w-3.5 text-ivory/45 transition-transform group-open:rotate-180" aria-hidden="true" />
+      <summary className="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden" aria-label="Account menu">
+        <HeaderStackItem
+          icon={<User className="h-[22px] w-[22px]" strokeWidth={1.6} />}
+          label={
+            <span className="inline-flex items-center gap-0.5">
+              {firstName}
+              <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" aria-hidden="true" />
             </span>
           }
-          dark
         />
       </summary>
       <div className="card absolute right-0 top-full z-50 mt-3 w-60 overflow-hidden">

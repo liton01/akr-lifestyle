@@ -4,7 +4,7 @@ import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { THEME_COOKIE, THEME_COOKIE_MAX_AGE, parseTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { HeaderActionIcon } from "./header-parts";
+import { HeaderActionIcon, HeaderStackItem } from "./header-parts";
 
 function storeRoot() {
   return document.querySelector<HTMLElement>("[data-store-root]");
@@ -34,13 +34,17 @@ function useStoreTheme(initial: Theme): Theme {
   return useSyncExternalStore(subscribe, () => parseTheme(storeRoot()?.dataset.theme), () => initial);
 }
 
-/** Round header button: a moon in light mode, a sun in dark mode. */
-export function ThemeToggle({ initial, className, dark: darkHeader = false }: { initial: Theme; className?: string; dark?: boolean }) {
+/**
+ * Header theme button: a moon in light mode, a sun in dark mode. `stacked` shows it like the
+ * other header actions (icon with a label underneath).
+ */
+export function ThemeToggle({ initial, className, dark: darkHeader = false, stacked = false }: { initial: Theme; className?: string; dark?: boolean; stacked?: boolean }) {
   const dark = useStoreTheme(initial) === "dark";
   const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  const icon = dark ? <Sun className={stacked ? "h-[22px] w-[22px]" : "h-[18px] w-[18px]"} strokeWidth={stacked ? 1.6 : 2} /> : <Moon className={stacked ? "h-[22px] w-[22px]" : "h-[18px] w-[18px]"} strokeWidth={stacked ? 1.6 : 2} />;
   return (
     <button type="button" onClick={() => setStoreTheme(dark ? "light" : "dark")} className={cn("group", className)} aria-label={label} title={label}>
-      <HeaderActionIcon dark={darkHeader}>{dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</HeaderActionIcon>
+      {stacked ? <HeaderStackItem icon={icon} label={dark ? "Light mode" : "Dark mode"} /> : <HeaderActionIcon dark={darkHeader}>{icon}</HeaderActionIcon>}
     </button>
   );
 }

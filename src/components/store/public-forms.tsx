@@ -82,7 +82,7 @@ export function TrackOrderForm({ timeZone }: { timeZone: string }) {
   );
 }
 
-export function ContactForm() {
+export function ContactForm({ defaults }: { defaults?: { name?: string; email?: string } }) {
   const { state, pending, formProps } = useActionForm<ActionResult>(contactAction);
   const errors = state && !state.ok ? state.fieldErrors : undefined;
   if (state?.ok) return <FormMessage state={state} />;
@@ -91,10 +91,10 @@ export function ContactForm() {
       <FormMessage state={state} />
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Your name" name="name" required errors={errors?.name}>
-          {(p) => <Input {...p} autoComplete="name" required />}
+          {(p) => <Input {...p} defaultValue={defaults?.name} autoComplete="name" required />}
         </Field>
         <Field label="Email" name="email" required errors={errors?.email}>
-          {(p) => <Input {...p} type="email" autoComplete="email" required />}
+          {(p) => <Input {...p} type="email" defaultValue={defaults?.email} autoComplete="email" required />}
         </Field>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">

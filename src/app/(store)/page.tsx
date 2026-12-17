@@ -4,6 +4,7 @@ import Link from "next/link";
 import { HeroSlider } from "@/components/store/hero-slider";
 import { ProductGrid } from "@/components/store/product-card";
 import { ButtonLink } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { getActiveBrands, getCategoryIndex, getSettings } from "@/server/cache";
 import { prisma } from "@/server/db";
 import { getActiveBanners } from "@/server/services/promotions";
@@ -40,30 +41,41 @@ export default async function HomePage() {
     getActiveBanners(prisma, "HOME_HERO"),
   ]);
   const { homepage } = settings;
+  const sidePromos = promoBanners.slice(0, 2);
 
   return (
     <>
       {heroSlides.length ? (
-        <>
+        <div className="container-page pt-4 sm:pt-6">
           <h1 className="sr-only">
             {settings.general.storeName} — {settings.general.slogan}
           </h1>
-          <HeroSlider
-            slides={heroSlides.map((b) => ({
-              id: b.id,
-              eyebrow: b.eyebrow,
-              title: b.title,
-              subtitle: b.subtitle,
-              imageUrl: b.imageUrl,
-              mobileImageUrl: b.mobileImageUrl,
-              linkUrl: b.linkUrl,
-              ctaLabel: b.ctaLabel,
-              secondaryCtaLabel: b.secondaryCtaLabel,
-              secondaryLinkUrl: b.secondaryLinkUrl,
-              textTone: b.textTone,
-            }))}
-          />
-        </>
+          {/* Hero slider beside the first two promo banners (stacked on large screens). */}
+          <div className={cn("grid gap-3 sm:gap-4", sidePromos.length > 0 && "lg:grid-cols-[minmax(0,2.35fr)_minmax(0,1fr)]")}>
+            <HeroSlider
+              slides={heroSlides.map((b) => ({
+                id: b.id,
+                eyebrow: b.eyebrow,
+                title: b.title,
+                subtitle: b.subtitle,
+                imageUrl: b.imageUrl,
+                mobileImageUrl: b.mobileImageUrl,
+                linkUrl: b.linkUrl,
+                ctaLabel: b.ctaLabel,
+                secondaryCtaLabel: b.secondaryCtaLabel,
+                secondaryLinkUrl: b.secondaryLinkUrl,
+                textTone: b.textTone,
+              }))}
+            />
+            {sidePromos.length ? (
+              <section aria-label="Promotions" className={cn("grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1", sidePromos.length > 1 ? "lg:grid-rows-2" : "lg:grid-rows-1")}>
+                {sidePromos.map((banner) => (
+                  <SidePromo key={banner.id} banner={banner} />
+                ))}
+              </section>
+            ) : null}
+          </div>
+        </div>
       ) : (
         <section className="theme-light relative overflow-hidden bg-ink text-ivory">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_80%_40%,rgb(198_166_107/0.16),transparent_70%)]" aria-hidden="true" />
@@ -97,12 +109,12 @@ export default async function HomePage() {
       )}
 
       {homepage.trustPoints.length ? (
-        <section aria-label="Why shop with us" className="border-b border-line bg-white">
-          <ul className="container-page grid grid-cols-2 gap-x-4 gap-y-5 py-6 lg:grid-cols-4 lg:gap-0 lg:py-0">
+        <section aria-label="Why shop with us" className="container-page pt-3 sm:pt-4">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-5 rounded-2xl border border-line bg-white px-5 py-5 shadow-sm lg:grid-cols-4 lg:gap-0 lg:p-0">
             {homepage.trustPoints.map((point, index) => {
               const Icon = TRUST_ICONS[index % TRUST_ICONS.length]!;
               return (
-                <li key={point.title} className="flex items-center gap-3 sm:gap-4 lg:border-l lg:border-line lg:px-6 lg:py-7 lg:first:border-l-0 lg:first:pl-0">
+                <li key={point.title} className="flex items-center gap-3 sm:gap-4 lg:border-l lg:border-line lg:px-6 lg:py-5 lg:first:border-l-0">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ivory text-gold-deep ring-1 ring-gold/30 sm:h-12 sm:w-12">
                     <Icon className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
                   </span>
@@ -156,8 +168,8 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {promoBanners.length ? (
-        <section className={SECTION} aria-label="Featured collections">
+      {!heroSlides.length && promoBanners.length ? (
+        <section className={SECTION} aria-label="Promotions">
           <SectionHeading eyebrow="Featured collections" title="The AKR collection" href="/shop" linkLabel="Explore all" />
           <ul className="mt-8 grid gap-4 md:grid-cols-5">
             {promoBanners.slice(0, 2).map((banner, index) => (
@@ -287,6 +299,39 @@ function PromoTile({ banner, featured }: { banner: BannerData; featured: boolean
     </Link>
   ) : (
     content
+  );
+}
+
+/** Promo banner beside the hero slider: photo with a dark scrim, title, subtitle and a pill button. */
+function SidePromo({ banner }: { banner: BannerData }) {
+  const body = (
+    <div className="theme-light group relative h-full min-h-[190px] overflow-hidden rounded-2xl bg-ink shadow-[0_18px_40px_-30px_rgb(23_23_23/0.8)] sm:min-h-[210px] lg:min-h-0">
+      <Image
+        src={banner.imageUrl}
+        alt=""
+        fill
+        sizes="(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw"
+        className="object-cover object-right transition-transform duration-700 ease-out group-hover:scale-105"
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-onyx/85 via-onyx/35 to-transparent" aria-hidden="true" />
+      <div className="relative flex h-full max-w-[64%] flex-col justify-center p-5 sm:p-6 lg:max-w-[80%] lg:p-5 xl:max-w-[64%] xl:p-6">
+        <h2 className="text-2xl font-semibold leading-tight text-ivory sm:text-[1.75rem] lg:text-[1.4rem] xl:text-[1.75rem]">{banner.title}</h2>
+        {banner.subtitle ? <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-ivory/80">{banner.subtitle}</p> : null}
+        {banner.linkUrl ? (
+          <span className="mt-4 inline-flex h-9 w-fit items-center gap-1.5 whitespace-nowrap rounded-full bg-pearl px-4 text-[13px] font-semibold text-onyx shadow-sm transition-colors duration-300 group-hover:bg-gold">
+            {banner.ctaLabel || "Shop now"}
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+  return banner.linkUrl ? (
+    <Link href={banner.linkUrl} className="block h-full rounded-2xl">
+      {body}
+    </Link>
+  ) : (
+    body
   );
 }
 

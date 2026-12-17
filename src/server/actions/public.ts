@@ -5,6 +5,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { toMinor } from "@/lib/money";
 import { trackOrderSchema } from "@/lib/validation/checkout";
 import { formToObject, runAction } from "@/server/action";
+import { requireActionUser } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { notifyContactMessage } from "@/server/notifications";
 import { enforceRateLimit, LIMITS } from "@/server/rate-limit";
@@ -53,6 +54,8 @@ export async function trackOrderAction(_prev: ActionResult<TrackResult> | null, 
 
 export async function contactAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
+    // Messages come from signed-in customers only, matching the contact page.
+    await requireActionUser();
     const raw = formToObject(formData);
     contactSchema.parse(raw);
     await enforceRateLimit(prisma, `contact:${await clientIp()}`, LIMITS.contact[0], LIMITS.contact[1], "You have sent several messages recently. Please try again later.");
