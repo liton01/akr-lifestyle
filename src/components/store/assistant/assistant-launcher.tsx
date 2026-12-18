@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Sparkles, X } from "lucide-react";
+import { Loader2, MessageCircleMore, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -26,7 +26,8 @@ function LauncherLabel() {
     <>
       <span className="relative grid h-7 w-7 place-items-center">
         <span className="absolute inset-0 animate-ping rounded-full bg-onyx/10 motion-reduce:hidden [animation-duration:2.4s]" aria-hidden="true" />
-        <Sparkles className="relative h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
+        {/* A speech bubble with typing dots reads as "chat" at a glance, even without the label (hidden on phones). */}
+        <MessageCircleMore className="relative h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
       </span>
       <span className="hidden text-sm font-semibold sm:inline">Ask ShopBuddy</span>
     </>
