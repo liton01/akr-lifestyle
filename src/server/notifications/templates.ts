@@ -13,7 +13,7 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function layout(storeName: string, heading: string, bodyHtml: string, action?: { label: string; url: string }): string {
+function layout(storeName: string, heading: string, bodyHtml: string, action?: { label: string; url: string }, footer = `This is an automated message from ${storeName}.`): string {
   const button = action
     ? `<p style="margin:28px 0"><a href="${escapeHtml(action.url)}" style="background:#171717;color:#F6F1E7;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600">${escapeHtml(action.label)}</a></p>`
     : "";
@@ -26,7 +26,7 @@ function layout(storeName: string, heading: string, bodyHtml: string, action?: {
 ${bodyHtml}
 ${button}
 </td></tr>
-<tr><td style="padding:16px 28px;background:#faf7f0;color:#424242;font-size:12px">This is an automated message from ${escapeHtml(storeName)}.</td></tr>
+<tr><td style="padding:16px 28px;background:#faf7f0;color:#424242;font-size:12px">${escapeHtml(footer)}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -166,6 +166,29 @@ export const templates = {
         paragraph(`From: ${msg.name} <${msg.email}>${msg.phone ? ` (${msg.phone})` : ""}`) +
           `<div style="white-space:pre-wrap;color:#424242;line-height:1.6">${escapeHtml(msg.message)}</div>`,
         { label: "Open messages", url: adminUrl },
+      ),
+    };
+  },
+
+  /** A staff member's answer to a Contact page message, quoting the customer's original message. */
+  contactReply(storeName: string, msg: { customerName: string; subject: string; message: string; sentAt: string }, reply: string, staffName: string): EmailContent {
+    const signOff = `${staffName}\n${storeName}`;
+    const topic = msg.subject.replace(/\s+/g, " ");
+    const subject = /^re:/i.test(topic) ? topic : `Re: ${topic}`;
+    return {
+      subject,
+      text: `Hi ${msg.customerName},\n\n${reply}\n\n${signOff}\n\n---\nYour message (${msg.sentAt}):\n${msg.message}\n\nReply to this email to continue the conversation.`,
+      html: layout(
+        storeName,
+        subject,
+        paragraph(`Hi ${msg.customerName},`) +
+          `<div style="white-space:pre-wrap;color:#171717;line-height:1.6;margin:0 0 16px">${escapeHtml(reply)}</div>` +
+          `<p style="margin:0 0 24px;line-height:1.6;color:#424242;white-space:pre-wrap">${escapeHtml(signOff)}</p>` +
+          `<div style="border-left:3px solid #C6A66B;background:#faf7f0;padding:12px 16px;color:#555;font-size:14px;line-height:1.6">` +
+          `<p style="margin:0 0 6px;font-size:12px;color:#777">Your message · ${escapeHtml(msg.sentAt)}</p>` +
+          `<div style="white-space:pre-wrap">${escapeHtml(msg.message)}</div></div>`,
+        undefined,
+        `Reply to this email to continue the conversation with ${storeName}.`,
       ),
     };
   },

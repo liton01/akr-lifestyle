@@ -11,7 +11,7 @@ import { formToObject, runAction } from "@/server/action";
 import { requireActionPermission } from "@/server/auth/session";
 import { invalidateSettings } from "@/server/cache";
 import { prisma } from "@/server/db";
-import { setContactMessageStatus } from "@/server/services/contact";
+import { replyToContactMessage, setContactMessageStatus } from "@/server/services/contact";
 import { findUserByEmail, setUserActive, setUserRole, updateCustomerNote } from "@/server/services/customers";
 import {
   deleteBanner,
@@ -85,6 +85,21 @@ export async function messageStatusAction(_prev: ActionResult | null, formData: 
     await setContactMessageStatus(prisma, actor, input.id, input.status);
     refresh();
     return { ok: true, message: "Updated." };
+  });
+}
+
+export async function replyMessageAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireActionPermission("messages:read");
+    const result = await replyToContactMessage(prisma, actor, formToObject(formData));
+    if (result.status === "SKIPPED") {
+      return { ok: false, message: "Email sending isn't set up yet, so this reply was not sent. Add the SMTP settings to the server's environment (EMAIL_PROVIDER=smtp)." };
+    }
+    if (result.status === "FAILED") {
+      return { ok: false, message: "The email server didn't accept this reply, so it was not sent. Check the SMTP settings and try again." };
+    }
+    refresh();
+    return { ok: true, message: `Reply sent to ${result.to}.` };
   });
 }
 

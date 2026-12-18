@@ -3,7 +3,7 @@ import { env } from "@/server/env";
 
 export type DeliveryOutcome = { status: "SENT" | "SKIPPED"; detail?: string };
 
-export type EmailMessage = { to: string; subject: string; text: string; html: string };
+export type EmailMessage = { to: string; subject: string; text: string; html: string; replyTo?: string };
 export type SmsMessage = { to: string; message: string };
 
 export interface EmailProvider {
@@ -49,7 +49,7 @@ class SmtpEmailProvider implements EmailProvider {
     });
   }
   async send(message: EmailMessage): Promise<DeliveryOutcome> {
-    await this.transporter.sendMail({ from: this.from, to: message.to, subject: message.subject, text: message.text, html: message.html });
+    await this.transporter.sendMail({ from: this.from, to: message.to, replyTo: message.replyTo, subject: message.subject, text: message.text, html: message.html });
     return { status: "SENT" };
   }
 }

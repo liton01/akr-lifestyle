@@ -16,46 +16,42 @@ type LogInput = {
   orderId?: string | null;
 };
 
-/** Send through a provider and record the outcome. Never throws — notifications must not break business flows. */
-async function deliverAndLog(db: Db, input: LogInput, providerName: string, send: () => Promise<DeliveryOutcome>) {
+export type SendResult = { status: "SENT" | "SKIPPED" | "FAILED"; detail?: string };
+
+/**
+ * Send through a provider and record the outcome. Never throws — notifications must not break business flows.
+ * Returns what happened, for callers that need to tell staff (e.g. a reply to a contact message).
+ */
+async function deliverAndLog(db: Db, input: LogInput, providerName: string, send: () => Promise<DeliveryOutcome>): Promise<SendResult> {
   const recipientMasked = input.channel === "EMAIL" ? maskEmail(input.recipient) : maskPhone(input.recipient);
+  let result: SendResult;
   try {
-    const outcome = await send();
-    await db.notificationLog.create({
+    result = await send();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error(`[notifications] ${input.template} via ${providerName} failed: ${message}`);
+    result = { status: "FAILED", detail: message };
+  }
+  // A failure to write the log must not turn a delivered message into a reported failure.
+  await db.notificationLog
+    .create({
       data: {
         channel: input.channel,
         template: input.template,
         recipientMasked,
         provider: providerName,
-        status: outcome.status,
-        errorMessage: outcome.detail?.slice(0, 300),
+        status: result.status,
+        errorMessage: result.detail?.slice(0, 300),
         orderId: input.orderId ?? null,
       },
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
-    console.error(`[notifications] ${input.template} via ${providerName} failed: ${message}`);
-    await db.notificationLog
-      .create({
-        data: {
-          channel: input.channel,
-          template: input.template,
-          recipientMasked,
-          provider: providerName,
-          status: "FAILED",
-          errorMessage: message.slice(0, 300),
-          orderId: input.orderId ?? null,
-        },
-      })
-      .catch(() => undefined);
-  }
+    })
+    .catch((error: unknown) => console.error(`[notifications] Could not log ${input.template}: ${error instanceof Error ? error.message : error}`));
+  return result;
 }
 
-export async function sendEmail(db: Db, template: string, to: string, content: EmailContent, orderId?: string | null) {
+export async function sendEmail(db: Db, template: string, to: string, content: EmailContent & { replyTo?: string }, orderId?: string | null) {
   const provider = getEmailProvider();
-  await deliverAndLog(db, { channel: "EMAIL", template, recipient: to, orderId }, provider.name, () =>
-    provider.send({ to, ...content }),
-  );
+  return deliverAndLog(db, { channel: "EMAIL", template, recipient: to, orderId }, provider.name, () => provider.send({ to, ...content }));
 }
 
 export async function sendSms(db: Db, template: string, to: string, message: string, orderId?: string | null) {
@@ -97,7 +93,7 @@ export async function notifyOrderPlaced(db: Db, orderId: string) {
   const { order, summary } = loaded;
   const name = await storeName(db);
   const viewUrl = orderReceiptUrl(order.orderNumber, order.id);
-  const jobs: Promise<void>[] = [];
+  const jobs: Promise<unknown>[] = [];
   if (order.customerEmail) {
     jobs.push(sendEmail(db, "ORDER_CONFIRMATION", order.customerEmail, templates.orderConfirmation(name, summary, viewUrl), order.id));
   }
@@ -115,7 +111,7 @@ export async function notifyOrderStatus(db: Db, orderId: string, status: OrderSt
   const name = await storeName(db);
   const viewUrl = orderReceiptUrl(order.orderNumber, order.id);
   const template = status === "CANCELLED" ? "ORDER_CANCELLED" : "ORDER_STATUS_CHANGED";
-  const jobs: Promise<void>[] = [];
+  const jobs: Promise<unknown>[] = [];
   if (order.customerEmail) {
     jobs.push(
       sendEmail(db, template, order.customerEmail, templates.orderStatusChanged(name, order.orderNumber, order.customerName, status, viewUrl, note), order.id),
