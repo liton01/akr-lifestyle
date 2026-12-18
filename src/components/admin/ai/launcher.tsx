@@ -192,7 +192,8 @@ export function AiLauncher({ role, firstName, showSuggestions }: { role: Role; f
             setOpen(true);
           }}
           aria-label="Open AKR AI assistant"
-          className="fixed bottom-5 right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-onyx pl-2 pr-4 text-sm font-semibold text-pearl shadow-[0_14px_32px_-12px_rgb(23_23_23/0.7)] ring-1 ring-gold/40 transition hover:-translate-y-0.5 hover:ring-gold"
+          // On pages with a fixed bottom action bar (marked data-bottom-bar, e.g. the product form), sit above it so Save/Create stay clickable.
+          className="fixed bottom-5 right-5 z-40 [body:has([data-bottom-bar])_&]:bottom-[5.25rem] inline-flex h-12 items-center gap-2 rounded-full bg-onyx pl-2 pr-4 text-sm font-semibold text-pearl shadow-[0_14px_32px_-12px_rgb(23_23_23/0.7)] ring-1 ring-gold/40 transition hover:-translate-y-0.5 hover:ring-gold"
         >
           <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-gold-light via-gold to-gold-dark text-onyx">
             <Sparkles className="h-4 w-4" aria-hidden="true" />

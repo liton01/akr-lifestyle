@@ -161,7 +161,7 @@ export function ProductForm({
   };
 
   return (
-    <form {...formProps} className="space-y-6 pb-24" noValidate>
+    <form {...formProps} className="space-y-6 pb-36" noValidate>
       {initial.id ? <input type="hidden" name="id" value={initial.id} /> : null}
       <input type="hidden" name="payload" value={payload} />
       <FormMessage state={state} />
@@ -541,7 +541,8 @@ export function ProductForm({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur lg:left-64">
+      {/* data-bottom-bar lifts the floating AKR AI button above this bar so it never covers Create/Save. */}
+      <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur lg:left-64">
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <p className="text-sm text-muted">{state && !state.ok ? <span className="text-danger">{state.message}</span> : isNew ? "New product" : "Editing product"}</p>
           <div className="flex gap-2">
