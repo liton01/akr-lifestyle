@@ -12,7 +12,7 @@ Admin প্যানেল থেকে প্রোডাক্ট/ছবি/�
 |---|---|---|
 | ওয়েবসাইট চালানো (Next.js) | **Netlify** (Free plan) | মাসে ৩০০ ক্রেডিট; ফ্রি প্ল্যানে ব্যবসায়িক (commercial) সাইট চালানো যায় |
 | ডাটাবেস (PostgreSQL) | **Neon** (আপনার অ্যাকাউন্ট আগে থেকেই আছে) | ১ GB স্টোরেজ, মাসে ১০০ CU-hour |
-| প্রোডাক্ট/ব্যানারের ছবি | **Cloudflare R2** | ১০ GB, ডাউনলোড (egress) ফ্রি |
+| প্রোডাক্ট/ব্যানারের ছবি | **Neon Object Storage** (একই Neon প্রজেক্টে, কার্ড লাগে না) | প্রজেক্টপ্রতি ৫ GB |
 | ১৫–৬০ মিনিট পরপর মেইনটেন্যান্স | **cron-job.org** | ফ্রি |
 | ইমেইল (অর্ডার কনফার্মেশন, পাসওয়ার্ড রিসেট) | **Gmail SMTP** (App Password) | দিনে ~৫০০ ইমেইল |
 | ডোমেইন | `আপনার-নাম.netlify.app` | ফ্রি (নিজের `.com` চাইলে বছরে ~১২০০–১৫০০ টাকা) |
@@ -63,65 +63,67 @@ git push
 
 ---
 
-## ধাপ ২ — ডাটাবেস (Neon)
+## ধাপ ২ — ডাটাবেস (Neon) ✅ সম্পন্ন (১৭ ডিসেম্বর ২০২৬)
 
-1. <https://console.neon.tech> এ লগইন করুন।
-2. **নতুন প্রজেক্ট** বানান (প্রোডাকশনের জন্য আলাদা রাখা ভালো), নাম `akr-lifestyle-prod`।
-   - **Region:** ধাপ ৪-এ Netlify-র ফাংশন যে রিজিয়নে চলবে, ডাটাবেসও সেই রিজিয়নে রাখুন। Netlify-তে
-     Singapore বেছে নিতে পারলে Neon-এ **AWS Asia Pacific (Singapore)**; না পারলে দুটোই **AWS US East (Ohio)**।
-     (সার্ভার আর ডাটাবেস দূরে থাকলে প্রতিটা পেজ অনেক স্লো হবে।)
-3. প্রজেক্টের **Connect** বাটন থেকে দুটো connection string কপি করে নোটপ্যাডে রাখুন:
-   - **Pooled** (হোস্টনেমে `-pooler` আছে) → এটা Netlify-তে `DATABASE_URL` হবে।
-   - **Direct** ("Connection pooling" টগল বন্ধ করলে যেটা আসে, `-pooler` নেই) → শুধু আপনার PC থেকে
-     migration চালানোর জন্য।
-4. **Settings → Compute**: সর্বনিম্ন 0.25 CU, সর্বোচ্চ 0.5 CU দিন (ফ্রি ঘণ্টা বাঁচবে)।
+- প্রজেক্ট: `akr-lifestyle-prod`, রিজিয়ন **AWS US East 2 (Ohio)** — Netlify-র ডিফল্ট ফাংশন রিজিয়নও
+  Ohio, তাই সার্ভার আর ডাটাবেস কাছাকাছি থাকবে। Compute: 0.25–0.5 CU।
+- connection string আছে প্রজেক্ট ফোল্ডারের **`.env.production.local`** ফাইলে (git-এ যায় না):
+  - `POOLED_URL` → Netlify-তে `DATABASE_URL` হিসেবে বসাবেন।
+  - `DIRECT_URL` → শুধু আপনার PC থেকে migration চালানোর জন্য।
+- টেবিল তৈরি হয়েছে (৪টা migration), Admin অ্যাকাউন্টও তৈরি হয়েছে।
 
-### টেবিল বানানো + Admin তৈরি (আপনার PC থেকে, একবার)
+### পরে নতুন migration বা Admin পাসওয়ার্ড রিসেট করতে (PowerShell)
 
-প্রজেক্ট ফোল্ডারে PowerShell খুলে (Direct URL ব্যবহার করবেন):
+PowerShell-এ `npm` আটকে গেলে `npm.cmd` লিখবেন।
 
 ```powershell
-$env:DATABASE_URL = "এখানে-Direct-connection-string"
+$env:DATABASE_URL = ((Get-Content .env.production.local | Select-String '^DIRECT_URL=').Line -replace '^DIRECT_URL="(.*)"$','$1')
 ```
 ```powershell
-npx prisma migrate deploy
-```
-```powershell
-$env:ADMIN_EMAIL = "আপনার-ইমেইল"; $env:ADMIN_PASSWORD = "কমপক্ষে-১২-অক্ষরের-শক্ত-পাসওয়ার্ড"; $env:ADMIN_NAME = "AKR Admin"
-```
-```powershell
-npm run admin:create
+npx.cmd prisma migrate deploy
 ```
 
-কাজ শেষে এই PowerShell উইন্ডো বন্ধ করে দিন (env মুছে যাবে, আপনার লোকাল `.env` অপরিবর্তিত থাকবে)।
+Admin পাসওয়ার্ড রিসেট (একই উইন্ডোতে, উপরের `DATABASE_URL` সেট করার পর):
+
+```powershell
+$env:ADMIN_EMAIL = "আপনার-ইমেইল"; $env:ADMIN_PASSWORD = "নতুন-শক্ত-পাসওয়ার্ড"
+```
+```powershell
+npm.cmd run admin:create -- --reset-password
+```
+
+কাজ শেষে:
+
+```powershell
+Remove-Item Env:DATABASE_URL, Env:ADMIN_PASSWORD -ErrorAction SilentlyContinue
+```
 
 > **ডেমো সিড চালাবেন না** (`npm run db:seed`) — ওটা লাইভ ডাটাবেসে স্যাম্পল প্রোডাক্ট ঢুকিয়ে দেয়।
 > লোকালের পুরনো ডাটা (৪৮টা প্রোডাক্ট, ছবি) নিতে চাইলে "পরিশিষ্ট ক" দেখুন।
 
 ---
 
-## ধাপ ৩ — ছবির স্টোরেজ (Cloudflare R2)
+## ধাপ ৩ — ছবির স্টোরেজ (Neon Object Storage) ✅ সম্পন্ন (১৭ ডিসেম্বর ২০২৬)
 
-1. <https://dash.cloudflare.com> এ ফ্রি অ্যাকাউন্ট খুলুন → বাম মেনু **R2 Object Storage**।
-   (Cloudflare কার্ড/PayPal চাইতে পারে; ১০ GB পর্যন্ত টাকা কাটবে না। কার্ড দিতে না চাইলে নিচের বিকল্প দেখুন।)
-2. **Create bucket** → নাম `akr-media`, Location: Automatic।
-3. বাকেট খুলে **Settings → Public access → R2.dev subdomain → Allow**। একটা URL পাবেন, যেমন
-   `https://pub-xxxxxxxx.r2.dev` → এটাই `S3_PUBLIC_URL`।
-   (পরে নিজের ডোমেইন Cloudflare-এ থাকলে **Custom Domain** যোগ করে `https://cdn.আপনার-ডোমেইন.com` দিতে পারবেন — এটাই প্রোডাকশনের জন্য ভালো।)
-4. R2-এর মূল পেজে **Account details**-এ **S3 API** URL দেখবেন:
-   `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` → এটা `S3_ENDPOINT`।
-5. **Manage API Tokens → Create API token** → Permission: **Object Read & Write**, শুধু `akr-media`
-   বাকেট → তৈরি করুন। **Access Key ID** আর **Secret Access Key** কপি করুন (Secret পরে আর দেখাবে না)।
+Cloudflare R2-তে কার্ড বা PayPal লাগে, তাই একই Neon প্রজেক্টের **Object storage** ব্যবহার করা হয়েছে
+(কার্ড লাগে না, ফ্রিতে প্রজেক্টপ্রতি ৫ GB)।
 
-**বিকল্প (কার্ড ছাড়া): Supabase Storage** — <https://supabase.com> এ প্রজেক্ট বানিয়ে Storage-এ public বাকেট
-`akr-media` তৈরি করুন, **Storage → S3 Connection** থেকে key নিন। সেটিং:
-`S3_ENDPOINT=https://<project-ref>.supabase.co/storage/v1/s3`, `S3_REGION=<প্রজেক্টের রিজিয়ন>`,
-`S3_FORCE_PATH_STYLE=true`, `S3_PUBLIC_URL=https://<project-ref>.supabase.co/storage/v1/object/public/akr-media`।
-(ফ্রিতে ১ GB।)
+- বাকেট: `akr-media`, **Public** (যে কেউ ছবি দেখতে পারবে, শুধু অ্যাপ লিখতে পারবে), ব্রাঞ্চ `production`।
+- সব `S3_*` সেটিং `.env.production.local` ফাইলে রাখা আছে — ধাপ ৪-এ Netlify-তে হুবহু বসাবেন।
+- PC থেকে টেস্ট করা হয়েছে: ছবি আপলোড → পাবলিক লিংকে খোলা → মুছে ফেলা, তিনটাই কাজ করেছে।
+- Neon কনসোলে দেখতে: প্রজেক্ট → **Object storage** → `akr-media`।
+- Neon Object Storage-এ CDN নেই, ছবি Ohio থেকে আসে। তবে সাইটের ছবি Next.js নিজে ছোট করে ক্যাশ করে
+  দেখায়, তাই কাস্টমারের কাছে প্রতিবার Ohio থেকে আসবে না।
 
 ---
 
-## ধাপ ৪ — ওয়েবসাইট লাইভ করা (Netlify)
+## ধাপ ৪ — ওয়েবসাইট লাইভ করা (Netlify) ✅ সম্পন্ন (১৭ ডিসেম্বর ২০২৬)
+
+> লাইভ সাইট: **https://akr-lifestyle.netlify.app** — Netlify প্রজেক্ট `akr-lifestyle`, `main` ব্রাঞ্চ থেকে
+> নিজে থেকে deploy হয়। Netlify-তে বসানো ১৮টা সেটিং প্রজেক্ট ফোল্ডারের **`.env.netlify`** ফাইলে আছে
+> (git-এ যায় না; এতে `CRON_SECRET`-ও আছে, ধাপ ৫-এ লাগবে)। সেটিং বদলাতে: Netlify → Project
+> configuration → Environment variables → বদলে **Deploys → Trigger deploy**।
+> ⚠️ লোকাল `.env` (localhost-এর) কখনো Netlify-তে পেস্ট করবেন না।
 
 1. <https://app.netlify.com> এ **GitHub দিয়ে** সাইন আপ করুন।
 2. **Add new project → Import an existing project → GitHub** → `akr-lifestyle` রিপো বেছে নিন।
@@ -150,13 +152,13 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 | `CRON_SECRET` | র‍্যান্ডম সিক্রেট #২ |
 | `AUTH_REQUIRE_EMAIL_VERIFICATION` | `false` (ইমেইল ঠিকমতো চললে পরে `true`) |
 | `STORAGE_PROVIDER` | `s3` |
-| `S3_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
-| `S3_REGION` | `auto` |
+| `S3_ENDPOINT` | `.env.production.local` থেকে |
+| `S3_REGION` | `us-east-2` |
 | `S3_BUCKET` | `akr-media` |
-| `S3_ACCESS_KEY_ID` | R2 token-এর Access Key ID |
-| `S3_SECRET_ACCESS_KEY` | R2 token-এর Secret |
-| `S3_PUBLIC_URL` | `https://pub-xxxxxxxx.r2.dev` |
-| `S3_FORCE_PATH_STYLE` | `false` |
+| `S3_ACCESS_KEY_ID` | `.env.production.local` থেকে |
+| `S3_SECRET_ACCESS_KEY` | `.env.production.local` থেকে |
+| `S3_PUBLIC_URL` | `.env.production.local` থেকে (শেষে `/akr-media`) |
+| `S3_FORCE_PATH_STYLE` | `true` (Neon-এ এটা অবশ্যই `true`) |
 | `EMAIL_PROVIDER` | `smtp` (ধাপ ৬ করার আগ পর্যন্ত `console`) |
 | `EMAIL_FROM` | `AKR Lifestyle <আপনার-gmail@gmail.com>` |
 | `SMTP_HOST` | `smtp.gmail.com` |
@@ -184,6 +186,12 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 4. **Advanced → Headers** এ যোগ করুন: `Authorization` = `Bearer <আপনার CRON_SECRET>`
 5. সেভ করে **Test run** দিন — উত্তর `{"expiredOrders":...}` এলে ঠিক আছে; `Unauthorized` এলে হেডার ভুল।
 
+> ⏸️ **এখন বাদ রাখা হয়েছে (১৮ ডিসেম্বর ২০২৬)।** শুধু ক্যাশ অন ডেলিভারি চলছে, আর অর্ডার বাতিলের অংশটা শুধু
+> SSLCommerz অর্ডারে কাজ করে; বাকিটা ডাটাবেস পরিষ্কারের কাজ, না চালালেও সাইট ঠিক চলে।
+> **SSLCommerz চালু করার আগে এটা অবশ্যই চালু করুন।** বাইরের অ্যাকাউন্ট ছাড়া বিকল্প: Netlify Scheduled Function
+> (ফ্রি প্ল্যানেও চলে) — `netlify/functions/maintenance.mjs` ফাইলে `export const config = { schedule: "@hourly" }`
+> দিয়ে `/api/cron/maintenance`-এ `Authorization: Bearer <CRON_SECRET>` হেডারসহ request পাঠানো।
+
 ---
 
 ## ধাপ ৬ — ইমেইল (Gmail App Password)
@@ -191,6 +199,15 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 1. Google Account → **Security → 2-Step Verification** চালু করুন।
 2. <https://myaccount.google.com/apppasswords> → নাম `AKR Lifestyle` → ১৬ অক্ষরের পাসওয়ার্ড পাবেন।
 3. সেটা Netlify-তে `SMTP_PASSWORD`-এ বসান, `EMAIL_PROVIDER=smtp` করুন → **Deploys → Trigger deploy**।
+
+> ✅ **সম্পন্ন (১৮ ডিসেম্বর ২০২৬)।** দোকানের Gmail: `akrlifestyle.bd@gmail.com` (2-Step Verification চালু,
+> App Password-এর নাম "AKR Lifestyle website")। Netlify-তে `EMAIL_PROVIDER=smtp`, `EMAIL_FROM`,
+> `SMTP_HOST/PORT/SECURE/USER/PASSWORD` আর `STORE_NOTIFICATION_EMAIL` (একই Gmail) বসানো হয়েছে।
+> লাইভ সাইটের "Forgot password" দিয়ে টেস্ট করা হয়েছে — ডাটাবেসের `NotificationLog`-এ `smtp` / `SENT`।
+> ShopBuddy-র জন্য `GOOGLE_GENERATIVE_AI_API_KEY`-ও Netlify-তে যোগ করা হয়েছে।
+>
+> App Password বদলাতে হলে: পুরনোটা <https://myaccount.google.com/apppasswords> থেকে মুছে নতুন বানান →
+> Netlify-তে `SMTP_PASSWORD` আপডেট → আবার deploy।
 
 ---
 
@@ -201,7 +218,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 3. Admin থেকে সাজান:
    - **Settings**: দোকানের নাম, ফোন, ঠিকানা, পলিসি।
    - **Delivery**: ডেলিভারি জোন (ঢাকার ভেতরে/বাইরে, চার্জ) — না থাকলে চেকআউট হবে না।
-   - **Categories → Brands → Products**: ছবি আপলোড করে দেখুন R2 বাকেটে ফাইল আসছে কিনা।
+   - **Categories → Brands → Products**: ছবি আপলোড করে দেখুন Neon → Object storage → `akr-media` বাকেটে ফাইল আসছে কিনা।
    - **Banners**: হোমপেজ স্লাইডার।
 4. মোবাইল থেকে (অন্য নেটওয়ার্কে) সাইট খুলে একটা টেস্ট অর্ডার দিন, তারপর Admin → Orders-এ দেখুন।
 
@@ -228,7 +245,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
   Dashboard → Usage মাঝে মাঝে দেখবেন। ৭০–৮০% পার হলে আপগ্রেড বা অন্য প্ল্যান ভাবুন।
 - **Neon:** মাসে ১০০ CU-hour, ১ GB। ৫ মিনিট কেউ না এলে ডাটাবেস ঘুমায়, পরের ভিজিটে ~১ সেকেন্ড দেরিতে জাগে
   (স্বাভাবিক)। নিয়মিত ভালো ট্রাফিক হলে ঘণ্টা ফুরাতে পারে — তখন Neon-এর পেইড প্ল্যান (ব্যবহার অনুযায়ী) নিতে হবে।
-- **R2:** ১০ GB ছবি — হাজার হাজার প্রোডাক্টের জন্য যথেষ্ট।
+- **ছবির স্টোরেজ (Neon):** ৫ GB — হাজার হাজার প্রোডাক্টের জন্য যথেষ্ট (এখনকার সব ছবি মিলিয়ে ~২৬ MB)।
 - **ব্যাকআপ:** ফ্রি প্ল্যানে লম্বা ব্যাকআপ নেই। সপ্তাহে একবার PC থেকে `pg_dump` নিন (`docs/DEPLOYMENT.md` → Backups)।
 
 ব্যবসা বাড়লে সবচেয়ে কম খরচের আপগ্রেড: একটা ছোট VPS (মাসে ~$4–6) — `docs/DEPLOYMENT.md` অনুযায়ী
@@ -242,7 +259,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 এগুলো যদি টেস্ট/ডেমো হয়, **নতুন করে শুরু করাই ভালো** (উপরের ধাপগুলো)। আসল ডাটা হলে লাগবে:
 
 1. লোকাল DB → `pg_dump`, তারপর Neon-এ `pg_restore`।
-2. `storage/uploads`-এর সব ফাইল একই ফোল্ডার-কাঠামোয় R2 বাকেটে আপলোড (rclone দিয়ে)।
+2. `storage/uploads`-এর সব ফাইল একই ফোল্ডার-কাঠামোয় `akr-media` বাকেটে আপলোড (স্ক্রিপ্ট দিয়ে)।
 3. ডাটাবেসে ছবির লিংক `/media/...` থেকে `S3_PUBLIC_URL/...` এ বদলানো (কয়েকটা টেবিলে)।
 
 এটা হাতে করা ঝামেলার — দরকার হলে এর জন্য একটা স্ক্রিপ্ট বানিয়ে দেওয়া যাবে।
