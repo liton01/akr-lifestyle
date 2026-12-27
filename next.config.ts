@@ -18,13 +18,32 @@ if (process.env.S3_PUBLIC_URL) {
   }
 }
 
+/** Origins used by S3-compatible storage: `files` serves media, `uploads` receives signed video uploads. */
+function storageOrigins() {
+  if (process.env.STORAGE_PROVIDER !== "s3") return { files: "", uploads: "" };
+  const origin = (value: string | undefined) => {
+    try {
+      return value ? new URL(value).origin : "";
+    } catch {
+      return "";
+    }
+  };
+  const bucket = process.env.S3_BUCKET ?? "";
+  const endpoint = origin(process.env.S3_ENDPOINT || `https://s3.${process.env.S3_REGION}.amazonaws.com`);
+  const pathStyle = ["true", "1"].includes(process.env.S3_FORCE_PATH_STYLE ?? "");
+  return { files: origin(process.env.S3_PUBLIC_URL), uploads: pathStyle ? endpoint : endpoint.replace("://", `://${bucket}.`) };
+}
+
+const storage = storageOrigins();
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self'${isProd ? "" : " ws: wss:"}`,
+  `media-src 'self' blob: ${storage.files}`.trim(),
+  `connect-src 'self' ${storage.uploads}${isProd ? "" : " ws: wss:"}`.trim(),
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "object-src 'none'",

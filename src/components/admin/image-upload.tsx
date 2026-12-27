@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export type UploadedImage = { url: string; storageKey: string | null; alt: string; width: number | null; height: number | null };
 type Folder = "products" | "categories" | "brands" | "banners" | "branding";
 
-async function uploadFile(file: File, folder: Folder): Promise<UploadedImage> {
+export async function uploadFile(file: File, folder: Folder): Promise<UploadedImage> {
   const body = new FormData();
   body.append("file", file);
   const response = await fetch(`/api/admin/uploads?folder=${folder}`, { method: "POST", body });

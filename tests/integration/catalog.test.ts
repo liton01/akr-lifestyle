@@ -4,6 +4,7 @@ import { ConflictError, ForbiddenError, ValidationError } from "@/lib/errors";
 import { deleteBrand } from "@/server/services/brands";
 import { deleteCategory, saveCategory } from "@/server/services/categories";
 import { createProduct, deleteProduct, getProductFormValues, setProductStatus, updateProduct } from "@/server/services/products";
+import { getProductDetail } from "@/server/services/storefront";
 import { createActor, resetDatabase, seedBasics } from "./helpers";
 
 const db = new PrismaClient();
@@ -109,6 +110,19 @@ describe("product management", () => {
     expect(saved.costPrice?.toFixed(2)).toBe("600.00");
     const formForManager = await getProductFormValues(db, product.id, false);
     expect(formForManager?.costPrice).toBe("");
+  });
+
+  it("saves a product video, returns it to the form and storefront, and clears it when removed", async () => {
+    const admin = await createActor(db, "ADMIN");
+    const { child } = await seedBasics(db);
+    const video = { url: "https://cdn.example.com/products/2026/12/a.mp4", storageKey: "products/2026/12/a.mp4", posterUrl: "https://cdn.example.com/products/2026/12/a.webp" };
+    const input = { name: "Clutch", sku: "CLUTCH-1", description: "x", categoryId: child.id, price: "1000", lowStockThreshold: "1", status: "ACTIVE", stock: "3" };
+    const product = await createProduct(db, admin, { ...input, video });
+    expect((await getProductFormValues(db, product.id, true))?.video).toEqual(video);
+    expect((await getProductDetail(db, product.slug))?.video).toEqual({ url: video.url, posterUrl: video.posterUrl });
+
+    await updateProduct(db, admin, product.id, { ...input, video: null });
+    expect((await getProductDetail(db, product.slug))?.video).toBeNull();
   });
 
   it("enforces permissions on the server", async () => {

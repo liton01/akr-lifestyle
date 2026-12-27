@@ -4,6 +4,7 @@ import { Plus, Trash2, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { GalleryEditor, type UploadedImage } from "@/components/admin/image-upload";
+import { VideoField } from "@/components/admin/video-upload";
 import { Button } from "@/components/ui/button";
 import { FormMessage, SubmitButton } from "@/components/ui/client";
 import { Alert } from "@/components/ui/feedback";
@@ -63,6 +64,7 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   seoDescription: "",
   specifications: [],
   images: [],
+  video: null,
   hasVariants: false,
   stock: "0",
   currentStock: null,
@@ -225,6 +227,11 @@ export function ProductForm({
           <Section title="Images">
             <GalleryEditor images={values.images as UploadedImage[]} onChange={(images) => set("images", images)} folder="products" />
             <FieldError messages={err("images")} />
+          </Section>
+
+          <Section title="Video" description="Optional. Shoppers see it below the product photos, and it loads only when they click it.">
+            <VideoField video={values.video} onChange={(video) => set("video", video)} />
+            <FieldError messages={err("video")} />
           </Section>
 
           <Section title="Pricing" description="Prices in BDT. The lowest of the selling price, an active scheduled sale and any automatic promotion is charged.">

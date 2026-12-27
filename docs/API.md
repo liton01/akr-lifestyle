@@ -9,6 +9,7 @@ checks) plus a few **Route Handlers** for integrations. There is no public JSON 
 |---|---|---|
 | `GET/POST /api/auth/*` | — | Better Auth endpoints (session, sign-in/up, email verification link, password-reset callback). Rate limited. |
 | `POST /api/admin/uploads?folder=products\|categories\|brands\|banners\|branding` | Staff with the folder's write permission; same-origin | Multipart field `file` (JPEG/PNG/WebP/AVIF ≤ 5 MB, ≥ 200×200). Returns `{ url, key, width, height }`. Errors: 401/403/413/422/429. |
+| `POST`, `PUT`, `PATCH /api/admin/uploads/video` | `product:write`; same-origin | Product video in three steps: `POST { contentType, size }` returns where to send the file, `PUT ?key=` receives it (local storage only), `PATCH { key }` verifies it and returns `{ key, url }` |
 | `POST /api/payments/sslcommerz/ipn` | SSLCommerz signature + validation API | Instant payment notification. Marks the payment and order paid only after the validation API confirms status, transaction, amount and currency. Returns `{ received, outcome }`. |
 | `POST /api/payments/sslcommerz/success` | Validation API (val_id) | Browser return after payment; validates server-side, then `303` to the receipt page. |
 | `POST /api/payments/sslcommerz/fail` | Signature (changes data only if valid) | Browser return after failure → `303` to the receipt page. |

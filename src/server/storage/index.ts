@@ -1,6 +1,7 @@
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/server/env";
 
 /**
@@ -14,8 +15,15 @@ export interface StorageProvider {
   readonly name: string;
   put(key: string, body: Buffer, contentType: string): Promise<{ key: string; url: string }>;
   remove(key: string): Promise<void>;
+  publicUrl(key: string): string;
+  /** Size and first `bytes` bytes of a stored file, or null when it does not exist. */
+  head(key: string, bytes: number): Promise<{ size: number; start: Buffer } | null>;
+  /** Short-lived URL the browser can PUT one file of exactly `size` bytes to. Absent for local storage. */
+  signUpload?(key: string, contentType: string, size: number): Promise<{ url: string; headers: Record<string, string> }>;
 }
 
+const CACHE_FOREVER = "public, max-age=31536000, immutable";
+const SIGNED_UPLOAD_SECONDS = 15 * 60;
 const SAFE_KEY = /^[a-z0-9][a-z0-9/_.-]{0,250}$/;
 
 export function assertSafeKey(key: string) {
@@ -35,10 +43,17 @@ class LocalStorageProvider implements StorageProvider {
     const full = this.resolve(key);
     await mkdir(path.dirname(full), { recursive: true });
     await writeFile(full, body);
-    return { key, url: `/media/${key}` };
+    return { key, url: this.publicUrl(key) };
   }
   async remove(key: string) {
     await unlink(this.resolve(key)).catch(() => undefined);
+  }
+  publicUrl(key: string) {
+    return `/media/${key}`;
+  }
+  async head(key: string, bytes: number) {
+    const body = await readFile(this.resolve(key)).catch(() => null);
+    return body ? { size: body.byteLength, start: body.subarray(0, bytes) } : null;
   }
 }
 
@@ -61,6 +76,8 @@ class S3StorageProvider implements StorageProvider {
       endpoint: config.endpoint,
       forcePathStyle: config.forcePathStyle,
       credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
+      // Signed uploads cannot carry a checksum of a body that the server never sees.
+      requestChecksumCalculation: "WHEN_REQUIRED",
     });
   }
   async put(key: string, body: Buffer, contentType: string) {
@@ -71,14 +88,37 @@ class S3StorageProvider implements StorageProvider {
         Key: key,
         Body: body,
         ContentType: contentType,
-        CacheControl: "public, max-age=31536000, immutable",
+        CacheControl: CACHE_FOREVER,
       }),
     );
-    return { key, url: `${this.config.publicUrl.replace(/\/$/, "")}/${key}` };
+    return { key, url: this.publicUrl(key) };
   }
   async remove(key: string) {
     assertSafeKey(key);
     await this.client.send(new DeleteObjectCommand({ Bucket: this.config.bucket, Key: key }));
+  }
+  publicUrl(key: string) {
+    return `${this.config.publicUrl.replace(/\/$/, "")}/${key}`;
+  }
+  async head(key: string, bytes: number) {
+    assertSafeKey(key);
+    try {
+      const object = await this.client.send(new GetObjectCommand({ Bucket: this.config.bucket, Key: key, Range: `bytes=0-${bytes - 1}` }));
+      const start = Buffer.from((await object.Body?.transformToByteArray()) ?? []);
+      // Content-Range is "bytes 0-15/123456"; the part after the slash is the full size.
+      return { size: Number(object.ContentRange?.split("/")[1] ?? object.ContentLength ?? 0), start };
+    } catch (error) {
+      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+      if (status === 404 || status === 416) return null;
+      throw error;
+    }
+  }
+  async signUpload(key: string, contentType: string, size: number) {
+    assertSafeKey(key);
+    const command = new PutObjectCommand({ Bucket: this.config.bucket, Key: key, ContentType: contentType, ContentLength: size, CacheControl: CACHE_FOREVER });
+    // Signing these headers makes the storage reject a file of another type or size.
+    const url = await getSignedUrl(this.client, command, { expiresIn: SIGNED_UPLOAD_SECONDS, signableHeaders: new Set(["host", "content-type", "content-length", "cache-control"]) });
+    return { url, headers: { "content-type": contentType, "cache-control": CACHE_FOREVER } };
   }
 }
 
@@ -116,6 +156,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".png": "image/png",
   ".avif": "image/avif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
 };
 
 /** Read a file from local storage for the /media route. Returns null when missing or unsafe. */

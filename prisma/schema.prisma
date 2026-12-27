@@ -427,6 +427,11 @@ model Product {
   specifications    Json?
   seoTitle          String?
   seoDescription    String?
+  /// Optional product video, shown after the photos on the product page.
+  videoUrl          String?
+  videoStorageKey   String?
+  /// Still frame shown until the shopper opens the video.
+  videoPosterUrl    String?
   /// Net units sold (incremented on order placement, decremented on cancellation/return).
   soldCount         Int           @default(0)
   publishedAt       DateTime?

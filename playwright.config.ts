@@ -48,6 +48,8 @@ export default defineConfig({
       NEXT_PUBLIC_SITE_URL: baseURL,
       BETTER_AUTH_URL: baseURL,
       EMAIL_PROVIDER: "console",
+      // Never the live bucket, even when a .env.production.local with S3 settings is present.
+      STORAGE_PROVIDER: "local",
       SMS_PROVIDER: "none",
     },
   },

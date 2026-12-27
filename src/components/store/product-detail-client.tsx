@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Minus, Plus, ShoppingBag, Zap } from "lucide-react";
+import { Check, Minus, Play, Plus, ShoppingBag, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
@@ -12,34 +12,77 @@ import { cn } from "@/lib/utils";
 import { addToCartAction } from "@/server/actions/cart";
 import type { ProductDetailVariant } from "@/server/services/storefront";
 
-export function ProductGallery({ images, name }: { images: { url: string; alt: string }[]; name: string }) {
-  const [active, setActive] = useState(0);
-  const current = images[active];
+const thumbClass = (selected: boolean) =>
+  cn(
+    "relative block h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-ivory transition-colors sm:h-20 sm:w-20",
+    selected ? "border-gold-dark shadow-sm" : "border-transparent opacity-75 hover:border-line hover:opacity-100",
+  );
+
+/**
+ * Main photo with a strip of thumbnails: down the left side on larger screens, under the photo
+ * on phones. The product video comes last in the strip, and its file is requested only once the
+ * shopper opens it. The strip never grows past the photo: extra photos scroll, the video stays put.
+ */
+export function ProductGallery({ images, video, name }: { images: { url: string; alt: string }[]; video?: { url: string; posterUrl: string | null } | null; name: string }) {
+  const [active, setActive] = useState<number | "video">(0);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const current = active === "video" ? undefined : images[active];
+  const showStrip = images.length > 1 || Boolean(video);
   return (
-    <div className="flex flex-col-reverse gap-3 sm:flex-row">
-      {images.length > 1 ? (
-        <ul className="flex gap-2 sm:flex-col" aria-label="Product images">
-          {images.map((image, index) => (
-            <li key={image.url}>
-              <button
-                type="button"
-                onClick={() => setActive(index)}
-                aria-label={`Show image ${index + 1} of ${images.length}`}
-                aria-pressed={index === active}
-                className={cn(
-                  "block h-16 w-16 overflow-hidden rounded-xl border-2 bg-ivory transition-colors sm:h-20 sm:w-20",
-                  index === active ? "border-gold-dark shadow-sm" : "border-transparent opacity-75 hover:border-line hover:opacity-100",
-                )}
-              >
-                <Image src={image.url} alt="" width={80} height={80} className="h-full w-full object-cover" />
-              </button>
-            </li>
-          ))}
-        </ul>
+    <div className="relative flex flex-col-reverse gap-3 sm:block">
+      {showStrip ? (
+        <div className="flex gap-2 sm:absolute sm:inset-y-0 sm:left-0 sm:w-20 sm:flex-col">
+          <ul className="flex min-h-0 min-w-0 gap-2 overflow-auto [scrollbar-width:none] sm:flex-col [&::-webkit-scrollbar]:hidden" aria-label="Product images">
+            {images.map((image, index) => (
+              <li key={image.url}>
+                <button type="button" onClick={() => setActive(index)} aria-label={`Show image ${index + 1} of ${images.length}`} aria-pressed={index === active} className={thumbClass(index === active)}>
+                  <Image src={image.url} alt="" width={80} height={80} className="h-full w-full object-cover" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {video ? (
+            <button
+              type="button"
+              onClick={() => {
+                setVideoFailed(false);
+                setActive("video");
+              }}
+              aria-label="Play product video"
+              aria-pressed={active === "video"}
+              className={cn(thumbClass(active === "video"), "opacity-100")}
+            >
+              {video.posterUrl ? <Image src={video.posterUrl} alt="" width={80} height={80} className="h-full w-full object-cover" /> : null}
+              <span className="absolute inset-0 grid place-items-center bg-ink/35">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-white/95 text-ink shadow-sm">
+                  <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
+                </span>
+              </span>
+            </button>
+          ) : null}
+        </div>
       ) : null}
-      <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-line/70 bg-ivory">
+      <div className={cn("relative aspect-square overflow-hidden rounded-3xl border border-line/70 bg-ivory", showStrip && "sm:ml-[5.75rem]")}>
         {current ? (
           <Image src={current.url} alt={current.alt || name} fill priority sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+        ) : null}
+        {active === "video" && video ? (
+          videoFailed ? (
+            <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted" role="alert">
+              This video could not be played. Please check your connection and try again.
+            </p>
+          ) : (
+            <video
+              src={video.url}
+              poster={video.posterUrl ?? undefined}
+              controls
+              autoPlay
+              playsInline
+              aria-label={`${name} video`}
+              onError={() => setVideoFailed(true)}
+              className="absolute inset-0 h-full w-full bg-ink object-contain"
+            />
+          )
         ) : null}
       </div>
     </div>

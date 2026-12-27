@@ -100,6 +100,9 @@ function productData(input: ProductInput, slug: string, includeCost: boolean) {
     seoTitle: input.seoTitle,
     seoDescription: input.seoDescription,
     specifications: input.specifications as Prisma.InputJsonValue,
+    videoUrl: input.video?.url ?? null,
+    videoStorageKey: input.video?.storageKey ?? null,
+    videoPosterUrl: input.video?.posterUrl ?? null,
   };
 }
 
@@ -597,6 +600,7 @@ export type ProductFormValues = {
   seoDescription: string;
   specifications: { label: string; value: string }[];
   images: { url: string; storageKey: string | null; alt: string; width: number | null; height: number | null }[];
+  video: { url: string; storageKey: string | null; posterUrl: string | null } | null;
   hasVariants: boolean;
   stock: string;
   currentStock: number | null;
@@ -674,6 +678,7 @@ export async function getProductFormValues(db: Db, id: string, includeCost: bool
       width: image.width,
       height: image.height,
     })),
+    video: product.videoUrl ? { url: product.videoUrl, storageKey: product.videoStorageKey, posterUrl: product.videoPosterUrl } : null,
     hasVariants,
     stock: "",
     currentStock: defaultVariant?.inventory?.quantity ?? null,

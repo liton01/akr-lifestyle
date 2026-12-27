@@ -62,7 +62,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
       />
 
       <div className="mt-6 grid gap-10 lg:grid-cols-2 lg:gap-14">
-        <ProductGallery images={product.images} name={product.name} />
+        <ProductGallery images={product.images} video={product.video} name={product.name} />
 
         <div>
           <div className="flex flex-wrap items-center gap-2">

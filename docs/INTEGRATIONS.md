@@ -83,5 +83,10 @@ S3_PUBLIC_URL="https://cdn.yourdomain.com"                  # public base URL se
 S3_FORCE_PATH_STYLE="false"                                 # "true" for MinIO
 ```
 
-`S3_PUBLIC_URL` must be available at **build time** too (it is added to `next/image` remote patterns).
+All `S3_*` settings except the keys must be available at **build time** too (they set the `next/image` remote patterns
+and the Content-Security-Policy).
+
+Product videos (MP4/WebM, up to 50 MB) are uploaded by the browser straight to the bucket with a signed URL, so the
+bucket's CORS rules must allow `PUT` from the site's origin with the `content-type` and `cache-control` headers.
+Neon Object Storage allows this by default.
 Uploaded images are re-encoded to WebP and stored with long-lived cache headers under random keys.

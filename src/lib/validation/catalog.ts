@@ -35,6 +35,12 @@ export const productImageInputSchema = z.object({
   height: optionalIntSchema(1, 20_000),
 });
 
+export const productVideoInputSchema = z.object({
+  url: linkSchema.refine((v) => v !== "", "Video URL is required."),
+  storageKey: optionalTextSchema(300),
+  posterUrl: linkSchema.nullable().default(null).transform((v) => v || null),
+});
+
 export const variantOptionInputSchema = z.object({
   attributeId: idSchema,
   valueId: idSchema,
@@ -104,6 +110,7 @@ export const productInputSchema = z
       .max(40)
       .default([]),
     images: z.array(productImageInputSchema).max(12).default([]),
+    video: productVideoInputSchema.nullable().default(null),
     hasVariants: checkboxSchema,
     /** Initial stock for a simple product (create only). */
     stock: optionalIntSchema(0, 1_000_000),

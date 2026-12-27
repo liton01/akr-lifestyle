@@ -28,6 +28,34 @@ test("administrator can create a product that then appears in the store", async 
   await expect(page.getByRole("link", { name }).first()).toBeVisible();
 });
 
+test("administrator can add a product video that loads only when a shopper opens it", async ({ page, context }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/products?q=aviator");
+  await page.getByRole("link", { name: /Aviator/ }).first().click();
+  await page.waitForURL(/\/admin\/products\/(?!new)[^/?]+$/);
+
+  // A file that only claims to be a video is refused before anything is uploaded.
+  const videoInput = page.locator('input[type="file"][accept="video/mp4,video/webm"]');
+  await videoInput.setInputFiles({ name: "fake.mp4", mimeType: "video/mp4", buffer: Buffer.from("<html>not a video</html>") });
+  await expect(page.getByText(/cannot be played in the browser/)).toBeVisible({ timeout: 30_000 });
+
+  await videoInput.setInputFiles("prisma/demo-videos/bag-celeste-clutch.mp4");
+  await expect(page.getByLabel("Product video preview")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Product saved.")).toBeVisible();
+
+  const shopper = await context.newPage();
+  const videoRequests: string[] = [];
+  shopper.on("request", (request) => request.url().endsWith(".mp4") && videoRequests.push(request.url()));
+  await shopper.goto("/product/akr-polarized-aviator-sunglasses", { waitUntil: "networkidle" });
+  expect(videoRequests).toHaveLength(0);
+  await shopper.getByRole("button", { name: "Play product video" }).click();
+  await expect.poll(() => shopper.locator("video").evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0.2);
+  expect(videoRequests.length).toBeGreaterThan(0);
+  await shopper.getByRole("button", { name: /Show image 1/ }).click();
+  await expect(shopper.locator("video")).toHaveCount(0);
+});
+
 test("administrator can confirm an order and the history records it", async ({ page, context }) => {
   // Place an order as a guest in a separate page.
   const shopper = await context.newPage();

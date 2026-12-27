@@ -286,6 +286,7 @@ export async function getProductDetail(db: Db, slug: string) {
     category: product.category,
     categoryPath: ctx.categories.path(product.categoryId),
     images: product.images.map((i) => ({ url: i.url, alt: i.alt || product.name, width: i.width, height: i.height })),
+    video: product.videoUrl ? { url: product.videoUrl, posterUrl: product.videoPosterUrl } : null,
     isNewArrival: product.isNewArrival,
     isBestSeller: product.isBestSeller,
     weightGrams: product.weightGrams,
