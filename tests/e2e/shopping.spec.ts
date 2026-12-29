@@ -177,6 +177,29 @@ test("dark mode is switched from the header and remembered across pages and relo
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(255, 255, 255)");
 });
 
+test("contact button opens the call and WhatsApp options and closes again", async ({ page }) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Contact options" });
+  const menu = page.getByRole("list", { name: "Contact options" });
+  await expect(menu).toBeHidden();
+
+  await button.click();
+  await expect(menu.getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:+8801717420736");
+  await expect(menu.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/8801717420736");
+  // ShopBuddy is for signed-in customers, so a visitor is taken to sign in first.
+  await expect(menu.getByRole("link", { name: "Ask ShopBuddy" })).toHaveAttribute("href", "/login?next=%2F");
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+
+  // A click elsewhere on the page closes it too.
+  await button.click();
+  await expect(menu).toBeVisible();
+  await page.mouse.click(5, 300);
+  await expect(menu).toBeHidden();
+});
+
 test("server rejects invalid checkout input and keeps what the customer typed", async ({ page }) => {
   await page.goto("/product/voltix-braided-usb-c-cable-2m");
   await page.getByRole("button", { name: "Add to cart" }).click();
@@ -203,6 +226,15 @@ test("customer can register and is kept out of the admin area", async ({ page })
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL((url) => url.pathname === "/account");
   await expect(page.getByRole("heading", { name: /Hello, E2E/ })).toBeVisible();
+
+  // Signed-in customers open the ShopBuddy chat straight from the contact menu; the same button closes it.
+  await page.getByRole("button", { name: "Contact options" }).click();
+  await page.getByRole("button", { name: "Ask ShopBuddy" }).click();
+  const chat = page.getByRole("dialog", { name: "ShopBuddy" });
+  await expect(chat.getByRole("textbox", { name: "Message ShopBuddy" })).toBeFocused();
+  await expect(page.getByRole("list", { name: "Contact options" })).toBeHidden();
+  await page.getByRole("button", { name: "Close ShopBuddy" }).click();
+  await expect(chat).toBeHidden();
 
   await page.goto("/admin");
   await expect(page).not.toHaveURL(/\/admin/);

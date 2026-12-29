@@ -51,6 +51,8 @@ export default defineConfig({
       // Never the live bucket, even when a .env.production.local with S3 settings is present.
       STORAGE_PROVIDER: "local",
       SMS_PROVIDER: "none",
+      // Any value shows the ShopBuddy option; a made-up one means the tests can never call the real AI.
+      GOOGLE_GENERATIVE_AI_API_KEY: "e2e-placeholder",
     },
   },
 });

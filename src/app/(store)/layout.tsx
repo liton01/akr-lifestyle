@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { AssistantLauncher, AssistantSignInButton } from "@/components/store/assistant/assistant-launcher";
+import { ContactLauncher } from "@/components/store/contact-launcher";
 import { SiteFooter } from "@/components/store/footer";
 import { AnnouncementBar, SiteHeader, buildNav } from "@/components/store/header";
 import { MiniCartTab } from "@/components/store/mini-cart-tab";
@@ -45,9 +45,13 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       </main>
       <SiteFooter settings={settings} nav={nav} />
       <MiniCartTab count={count} totalLabel={cartTotal} />
-      {/* ShopBuddy, the AI shopping assistant, chats with signed-in customers only. Signed-out
-          visitors see the same button, which takes them to sign in. */}
-      {isAssistantConfigured() ? user ? <AssistantLauncher firstName={user.name.trim().split(/\s+/)[0] || "there"} /> : <AssistantSignInButton /> : null}
+      {/* Call, WhatsApp and ShopBuddy (the AI shopping assistant, for signed-in customers) behind one button. */}
+      <ContactLauncher
+        phone={settings.general.contactPhone}
+        whatsappNumber={settings.general.whatsappNumber}
+        assistantEnabled={isAssistantConfigured()}
+        firstName={user ? user.name.trim().split(/\s+/)[0] || "there" : null}
+      />
     </div>
   );
 }
