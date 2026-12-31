@@ -50,7 +50,7 @@ export function Logo({
  * line. Drawn as SVG so the hairlines stay crisp at any size. `gradientId` keeps the ids unique
  * when the logo appears twice on a page (header and footer).
  */
-function LogoEmblem({ gradientId, className }: { gradientId: string; className?: string }) {
+export function LogoEmblem({ gradientId, className }: { gradientId: string; className?: string }) {
   const stroke = `url(#${gradientId})`;
   return (
     <svg viewBox="0 0 48 48" className={cn("shrink-0", className ?? "h-10 w-10 lg:h-12 lg:w-12")} aria-hidden="true">

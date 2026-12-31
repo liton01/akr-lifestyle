@@ -46,8 +46,12 @@ export const LIMITS = {
   contact: [5, 3600],
   upload: [60, 600],
   returnRequest: [5, 3600],
-  // Per signed-in user: ShopBuddy chat messages.
+  // Per customer: messages to ShopBuddy or, in Live Chat, to the team.
   assistant: [30, 600],
+  // Per IP: visitors starting a Live Chat.
+  liveChatStart: [10, 3600],
+  // Per live chat: emails telling staff that a customer is waiting.
+  liveChatEmail: [1, 900],
   // Per staff member: AKR AI chat messages, and approval decisions.
   aiChat: [40, 600],
   aiDecision: [30, 600],

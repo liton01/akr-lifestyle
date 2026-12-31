@@ -170,6 +170,22 @@ export const templates = {
     };
   },
 
+  /** Tells staff that a customer is waiting for a person in Live Chat. */
+  liveChatWaiting(storeName: string, chat: { name: string; phone: string | null; email: string | null; question: string }, adminUrl: string): EmailContent {
+    const heading = `${chat.name} is waiting in Live Chat`;
+    const from = [chat.name, chat.phone, chat.email].filter(Boolean).join(" · ");
+    return {
+      subject: `Live Chat: ${chat.question.replace(/\s+/g, " ").slice(0, 80)}`,
+      text: `${heading}.\nFrom: ${from}\n\n${chat.question}\n\nReply here: ${adminUrl}`,
+      html: layout(
+        storeName,
+        heading,
+        paragraph(`From: ${from}`) + `<div style="white-space:pre-wrap;color:#424242;line-height:1.6">${escapeHtml(chat.question)}</div>`,
+        { label: "Reply in Live Chat", url: adminUrl },
+      ),
+    };
+  },
+
   /** A staff member's answer to a Contact page message, quoting the customer's original message. */
   contactReply(storeName: string, msg: { customerName: string; subject: string; message: string; sentAt: string }, reply: string, staffName: string): EmailContent {
     const signOff = `${staffName}\n${storeName}`;

@@ -12,6 +12,7 @@ import { aiStatus } from "@/server/ai/config";
 import { getCurrentUser } from "@/server/auth/session";
 import { getSettings } from "@/server/cache";
 import { prisma } from "@/server/db";
+import { inboxPulse } from "@/server/services/live-chat";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin" }, robots: { index: false, follow: false } };
 
@@ -23,11 +24,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   // AKR AI shows only for staff with ai:use, and only when it is switched on and has an API key.
   const showAi = can(user.role, "ai:use") && aiStatus(settings.ai).available;
   const aiPreference = showAi ? await prisma.aiUserPreference.findUnique({ where: { userId: user.id }, select: { showSuggestions: true } }) : null;
+  const inbox = can(user.role, "messages:read") ? await inboxPulse(prisma) : null;
   const groups = ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(user.role, i.permission)) })).filter((g) => g.items.length);
 
   return (
     <div className="min-h-screen bg-[#f7f5f0]">
-      <AdminSidebar groups={groups} storeName={settings.general.storeName} />
+      <AdminSidebar groups={groups} storeName={settings.general.storeName} inbox={inbox} />
       <div className="lg:pl-64">
         <header className="sticky top-0 z-30 hidden h-16 items-center justify-between border-b border-line bg-white/90 px-8 backdrop-blur lg:flex">
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-charcoal hover:text-ink" target="_blank">

@@ -9,14 +9,16 @@ import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { getCurrentUser } from "@/server/auth/session";
 import { getCategoryIndex, getSettings } from "@/server/cache";
 import { getCartOwner } from "@/server/cart-session";
+import { getChatOwner } from "@/server/chat-session";
 import { prisma } from "@/server/db";
 import { isAssistantConfigured } from "@/server/env";
 import { cartItemCount, getCartView } from "@/server/services/cart";
+import { chatState } from "@/server/services/live-chat";
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   const [settings, categories, user] = await Promise.all([getSettings(), getCategoryIndex(), getCurrentUser()]);
   const owner = await getCartOwner();
-  const count = await cartItemCount(prisma, owner);
+  const [count, chat] = await Promise.all([cartItemCount(prisma, owner), getChatOwner().then((chatOwner) => chatState(prisma, chatOwner))]);
   // Price the cart for the floating mini-cart tab only when it has items. Items after their
   // discounts and any coupon, before delivery (the district is not known yet). If pricing fails,
   // the tab still shows the count and links to the cart.
@@ -45,12 +47,14 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       </main>
       <SiteFooter settings={settings} nav={nav} />
       <MiniCartTab count={count} totalLabel={cartTotal} />
-      {/* Call, WhatsApp and ShopBuddy (the AI shopping assistant, for signed-in customers) behind one button. */}
+      {/* Call, WhatsApp, ShopBuddy (the AI) and Live Chat with staff behind one button. */}
       <ContactLauncher
         phone={settings.general.contactPhone}
         whatsappNumber={settings.general.whatsappNumber}
         assistantEnabled={isAssistantConfigured()}
-        firstName={user ? user.name.trim().split(/\s+/)[0] || "there" : null}
+        storeName={settings.general.storeName}
+        logoUrl={settings.general.logoUrl || null}
+        chat={chat}
       />
     </div>
   );

@@ -6,6 +6,8 @@ import type { Db } from "@/server/db";
 import { env, siteUrl } from "@/server/env";
 import { getEmailProvider, getSmsProvider, type DeliveryOutcome } from "@/server/notifications/providers";
 import { smsTemplates, templates, type EmailContent, type OrderSummaryForEmail } from "@/server/notifications/templates";
+import { LIMITS, hitRateLimit } from "@/server/rate-limit";
+import { getWaitingQuestion } from "@/server/services/live-chat";
 import { orderReceiptUrl } from "@/server/services/order-access";
 import { loadStoreSettings } from "@/server/services/settings";
 
@@ -156,4 +158,18 @@ export async function notifyContactMessage(db: Db, message: { name: string; emai
   if (!staffEmail) return;
   const name = await storeName(db);
   await sendEmail(db, "CONTACT_MESSAGE", staffEmail, templates.contactMessage(name, message, siteUrl("/admin/messages")));
+}
+
+/**
+ * Tell staff that a customer is waiting in Live Chat: at most one email per chat every 15 minutes, so
+ * a conversation doesn't send one for each message. Goes to the store's contact email when no
+ * separate staff address is set, because an unseen question would leave the customer waiting.
+ */
+export async function notifyLiveChatWaiting(db: Db, chatId: string) {
+  const waiting = await getWaitingQuestion(db, chatId);
+  if (!waiting) return;
+  const { general } = await loadStoreSettings(db);
+  const staffEmail = env().STORE_NOTIFICATION_EMAIL || general.contactEmail;
+  if (!staffEmail || !(await hitRateLimit(db, `live-chat-email:${chatId}`, ...LIMITS.liveChatEmail)).allowed) return;
+  await sendEmail(db, "LIVE_CHAT_WAITING", staffEmail, templates.liveChatWaiting(general.storeName, waiting, siteUrl(`/admin/inbox?chat=${chatId}`)));
 }

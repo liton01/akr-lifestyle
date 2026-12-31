@@ -23,8 +23,9 @@ import { loadPricingContext } from "@/server/services/pricing";
 import { getProductDetail, searchCatalog, type ProductCardData } from "@/server/services/storefront";
 
 /**
- * ShopBuddy's tools. Everything is read-only and goes through the store's own services, so
- * prices, stock and policies match the website exactly. Order and return lookups are scoped
+ * ShopBuddy's tools. Apart from sendToTeam, which passes a question to the staff inbox, everything
+ * is read-only and goes through the store's own services, so prices, stock and policies match the
+ * website exactly. Order and return lookups are scoped
  * to the signed-in customer: they can never reach another customer's orders.
  */
 
@@ -371,7 +372,7 @@ const orderNumberInput = z.object({
   orderNumber: z.string().max(40).describe("Order number from the customer's account, e.g. AKR261016-ABCDE"),
 });
 
-export function assistantTools(user: CurrentUser) {
+export function assistantTools(user: CurrentUser, options: { onHandOff: (question: string) => Promise<void> }) {
   return {
     searchProducts: tool({
       description:
@@ -413,7 +414,21 @@ export function assistantTools(user: CurrentUser) {
       inputSchema: z.object({}),
       execute: () => safely("getStoreInfo", () => getStoreInfo()),
     }),
+    sendToTeam: tool({
+      description:
+        "Pass the customer's question to the store's staff, who reply in this same chat. Use it when the other tools don't have the answer, when only staff can do what the customer needs, or when the customer asks for a person.",
+      inputSchema: z.object({
+        question: z
+          .string()
+          .min(1)
+          .max(500)
+          .describe('The question in the customer\'s own words and language, as they would write it to the staff, but clear without reading the chat. Include the product or order number it is about. For example "আমার অর্ডারের ঘড়িটা ভাঙা এসেছে, কী করব?" or "Can you engrave my name on the Celeste clutch?", not "Customer asks about engraving".'),
+      }),
+      execute: ({ question }) =>
+        safely("sendToTeam", async () => {
+          await options.onHandOff(question.trim());
+          return { sent: true as const };
+        }),
+    }),
   };
 }
-
-export type AssistantTools = ReturnType<typeof assistantTools>;

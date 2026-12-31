@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Mail,
   Menu,
+  MessagesSquare,
   Package,
   Percent,
   RotateCcw,
@@ -26,8 +27,9 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { usePolling } from "@/components/ui/use-polling";
 import { cn } from "@/lib/utils";
 import type { AdminNavGroup } from "./nav";
 
@@ -37,6 +39,7 @@ const ICONS: Record<string, typeof Gauge> = {
   orders: ShoppingCart,
   returns: RotateCcw,
   customers: Users,
+  livechat: MessagesSquare,
   messages: Mail,
   products: Package,
   inventory: Warehouse,
@@ -55,9 +58,39 @@ const ICONS: Record<string, typeof Gauge> = {
   approvals: CircleCheckBig,
 };
 
-export function AdminSidebar({ groups, storeName }: { groups: AdminNavGroup[]; storeName: string }) {
+const INBOX = "/admin/inbox";
+type InboxPulse = { waiting: number; version: string };
+
+/**
+ * Keeps the number of customers waiting in Live chat up to date on every admin page. On the inbox
+ * page it looks more often, and reloads the page's data only when a chat has changed.
+ */
+function useInboxPulse(server: InboxPulse | null, onInbox: boolean) {
+  const router = useRouter();
+  const [pulse, setPulse] = useState(server);
+  const [seen, setSeen] = useState(server);
+  if (server !== seen) {
+    setSeen(server);
+    setPulse(server);
+  }
+  usePolling(
+    async () => {
+      const response = await fetch("/api/admin/inbox");
+      if (!response.ok || !pulse) return;
+      const next = (await response.json()) as InboxPulse;
+      if (onInbox && next.version !== pulse.version) router.refresh();
+      setPulse(onInbox ? next : { ...pulse, waiting: next.waiting });
+    },
+    server === null ? null : onInbox ? 5 : 60,
+    15,
+  );
+  return pulse?.waiting ?? 0;
+}
+
+export function AdminSidebar({ groups, storeName, inbox }: { groups: AdminNavGroup[]; storeName: string; inbox: InboxPulse | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const waiting = useInboxPulse(inbox, pathname.startsWith(INBOX));
 
   const nav = (
     <nav aria-label="Admin" className="space-y-6 px-3 py-4" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}>
@@ -80,6 +113,12 @@ export function AdminSidebar({ groups, storeName }: { groups: AdminNavGroup[]; s
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     {item.label}
+                    {item.href === INBOX && waiting > 0 ? (
+                      <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-[#dc2626] px-1.5 text-[11px] font-bold leading-none text-white">
+                        {waiting}
+                        <span className="sr-only"> waiting</span>
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               );

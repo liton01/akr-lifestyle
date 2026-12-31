@@ -155,6 +155,27 @@ enum AttributeDisplayType {
   COLOR
 }
 
+/// Who the customer is talking to in the store's chat box.
+enum SupportChatMode {
+  ASSISTANT
+  TEAM
+}
+
+enum SupportChatStatus {
+  /// Only ShopBuddy has been involved, so the chat is not in the staff inbox.
+  ASSISTANT_ONLY
+  /// A question is waiting for a member of staff.
+  WAITING
+  ANSWERED
+  RESOLVED
+}
+
+enum SupportSender {
+  CUSTOMER
+  ASSISTANT
+  STAFF
+}
+
 enum AiMessageRole {
   USER
   ASSISTANT
@@ -220,6 +241,9 @@ model User {
   aiApprovalsRequested AiActionApproval[] @relation("AiApprovalRequestedBy")
   aiApprovalsDecided   AiActionApproval[] @relation("AiApprovalDecidedBy")
   aiPreference         AiUserPreference?
+
+  supportChat    SupportChat?
+  supportReplies SupportMessage[]
 
   @@index([role])
   @@index([createdAt])
@@ -957,6 +981,52 @@ model ContactMessage {
   updatedAt DateTime             @updatedAt
 
   @@index([status, createdAt])
+}
+
+/// One customer's ongoing chat with the store: ShopBuddy (the AI) and staff answer in the same
+/// thread. It appears in Admin → Live chat once a question needs a person. Visitors can use Live
+/// Chat without an account: they are recognised by a cookie, of which only the hash is stored.
+model SupportChat {
+  id             String            @id @default(cuid())
+  userId         String?           @unique
+  user           User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guestTokenHash String?           @unique
+  /// Name and mobile number from the Live Chat form.
+  contactName    String?
+  contactPhone   String?
+  mode           SupportChatMode   @default(ASSISTANT)
+  status         SupportChatStatus @default(ASSISTANT_ONLY)
+  /// What the customer asked to be called, and the name they gave the AI. Null = the defaults.
+  customerName   String?
+  assistantName  String?
+  /// The latest question passed to the team, and since when the customer has been waiting.
+  question       String?
+  waitingSince   DateTime?
+  customerReadAt DateTime          @default(now())
+  /// "New chat" hides earlier messages from the customer and the AI; staff still see them.
+  clearedAt      DateTime?
+  lastMessageAt  DateTime          @default(now())
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  messages SupportMessage[]
+
+  @@index([status, lastMessageAt])
+}
+
+model SupportMessage {
+  id        String        @id @default(cuid())
+  chatId    String
+  chat      SupportChat   @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender    SupportSender
+  staffId   String?
+  staff     User?         @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  content   String
+  /// ShopBuddy's full reply (text, product and order cards), so it can be shown again exactly.
+  parts     Json?
+  createdAt DateTime      @default(now())
+
+  @@index([chatId, createdAt])
 }
 
 model AuditLog {

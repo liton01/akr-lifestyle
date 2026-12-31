@@ -186,8 +186,9 @@ test("contact button opens the call and WhatsApp options and closes again", asyn
   await button.click();
   await expect(menu.getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:+8801717420736");
   await expect(menu.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/8801717420736");
-  // ShopBuddy is for signed-in customers, so a visitor is taken to sign in first.
+  // ShopBuddy looks up the customer's orders, so a visitor signs in first. Live Chat is open to everyone.
   await expect(menu.getByRole("link", { name: "Ask ShopBuddy" })).toHaveAttribute("href", "/login?next=%2F");
+  await expect(menu.getByRole("button", { name: "Live Chat" })).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
@@ -233,7 +234,7 @@ test("customer can register and is kept out of the admin area", async ({ page })
   const chat = page.getByRole("dialog", { name: "ShopBuddy" });
   await expect(chat.getByRole("textbox", { name: "Message ShopBuddy" })).toBeFocused();
   await expect(page.getByRole("list", { name: "Contact options" })).toBeHidden();
-  await page.getByRole("button", { name: "Close ShopBuddy" }).click();
+  await page.getByRole("button", { name: "Close chat" }).click();
   await expect(chat).toBeHidden();
 
   await page.goto("/admin");

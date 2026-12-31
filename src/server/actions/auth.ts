@@ -13,6 +13,7 @@ import { formToObject, runAction } from "@/server/action";
 import { auth } from "@/server/auth/auth";
 import { requireActionUser } from "@/server/auth/session";
 import { getSettings } from "@/server/cache";
+import { claimChatAfterLogin } from "@/server/chat-session";
 import { sha256Hex } from "@/server/crypto";
 import { prisma } from "@/server/db";
 import { env } from "@/server/env";
@@ -61,7 +62,7 @@ export async function signInAction(_prev: ActionResult | null, formData: FormDat
         headers: await headers(),
       });
       const user = await prisma.user.findUnique({ where: { id: response.user.id }, select: { id: true, role: true } });
-      if (user) await mergeCartAfterLogin(user.id);
+      if (user) await Promise.all([mergeCartAfterLogin(user.id), claimChatAfterLogin(user.id)]);
       destination = safeRedirectPath(input.next, user && isStaffRole(user.role) ? "/admin" : "/account");
       return { ok: true };
     } catch (error) {
@@ -120,7 +121,7 @@ export async function registerAction(_prev: ActionResult | null, formData: FormD
       if (env().AUTH_REQUIRE_EMAIL_VERIFICATION) {
         return { ok: true, message: "Account created. Please check your email and click the verification link to sign in." };
       }
-      await mergeCartAfterLogin(response.user.id);
+      await Promise.all([mergeCartAfterLogin(response.user.id), claimChatAfterLogin(response.user.id)]);
       destination = safeRedirectPath(input.next, "/account?welcome=1");
       return { ok: true };
     } catch (error) {

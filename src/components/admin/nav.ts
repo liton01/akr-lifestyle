@@ -24,6 +24,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { href: "/admin/orders", label: "Orders", icon: "orders", permission: "order:read" },
       { href: "/admin/returns", label: "Returns", icon: "returns", permission: "order:read" },
       { href: "/admin/customers", label: "Customers", icon: "customers", permission: "customer:read" },
+      { href: "/admin/inbox", label: "Live chat", icon: "livechat", permission: "messages:read" },
       { href: "/admin/messages", label: "Messages", icon: "messages", permission: "messages:read" },
     ],
   },

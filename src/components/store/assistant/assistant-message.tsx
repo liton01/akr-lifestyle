@@ -1,7 +1,6 @@
 "use client";
 
-import type { UIMessage } from "ai";
-import { AlertCircle, Check, Loader2, Package, RotateCcw, ShoppingBag, X } from "lucide-react";
+import { AlertCircle, Check, Headset, Loader2, Package, RotateCcw, ShoppingBag, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -16,14 +15,15 @@ import type {
   SearchProductsResult,
   AssistantStock,
 } from "@/lib/assistant/types";
+import type { ChatMessage } from "@/lib/live-chat";
 import { cn } from "@/lib/utils";
 
 /** Called when the customer follows a link in the chat (the panel closes on small screens). */
 type OnNavigate = () => void;
 
-/** True when the message has something worth drawing (text or a tool step). */
-export function hasVisibleContent(message: UIMessage) {
-  return message.parts.some((part) => (part.type === "text" && part.text.trim() !== "") || part.type.startsWith("tool-"));
+/** True when the message has something worth drawing (text, a tool step or a hand-over to the team). */
+export function hasVisibleContent(message: ChatMessage) {
+  return message.parts.some((part) => (part.type === "text" && part.text.trim() !== "") || part.type === "data-handoff" || part.type.startsWith("tool-"));
 }
 
 // ─── Small helpers ───────────────────────────────────────────────────────────
@@ -522,7 +522,7 @@ function ReturnsCard({ result }: { result: Extract<ReturnStatusResult, { found: 
 // ─── Message parts ───────────────────────────────────────────────────────────
 
 /** Products that also get a full details card in this message, so search results don't repeat them. */
-function detailedSlugs(message: UIMessage) {
+function detailedSlugs(message: ChatMessage) {
   const slugs = new Set<string>();
   for (const part of message.parts) {
     if (part.type === "tool-getProductDetails" && "state" in part && part.state === "output-available") {
@@ -533,7 +533,7 @@ function detailedSlugs(message: UIMessage) {
   return slugs;
 }
 
-export function AssistantMessage({ message, onNavigate }: { message: UIMessage; onNavigate: OnNavigate }) {
+export function AssistantMessage({ message, onNavigate }: { message: ChatMessage; onNavigate: OnNavigate }) {
   const detailed = detailedSlugs(message);
   return message.parts.map((part, index) => {
     if (part.type === "text") {
@@ -544,6 +544,17 @@ export function AssistantMessage({ message, onNavigate }: { message: UIMessage; 
         </p>
       ) : (
         <FormattedText key={index} text={part.text} />
+      );
+    }
+    if (part.type === "data-handoff") {
+      return (
+        <div key={index} className="flex items-start gap-2.5 rounded-xl border border-gold/30 bg-gold/10 px-3 py-2.5">
+          <Headset className="mt-0.5 h-4 w-4 shrink-0 text-gold-deep" aria-hidden="true" />
+          <div className="min-w-0 text-[13px] leading-5">
+            <p className="font-semibold text-gold-deep">Sent to our team</p>
+            <p className="break-words text-charcoal">{part.data.question}</p>
+          </div>
+        </div>
       );
     }
     if (!part.type.startsWith("tool-") || !("state" in part)) return null;
@@ -595,6 +606,9 @@ export function AssistantMessage({ message, onNavigate }: { message: UIMessage; 
         ) : (
           <Pending key={index}>Checking store policies…</Pending>
         );
+      case "tool-sendToTeam":
+        // Once sent, the "Sent to our team" card takes over.
+        return ready ? null : <Pending key={index}>Passing this to our team…</Pending>;
       default:
         return null;
     }
