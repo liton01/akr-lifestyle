@@ -17,7 +17,8 @@ src/
     admin/                 Admin panel (dashboard, reports, orders, returns, customers, messages,
                            products, inventory, categories, brands, attributes, promotions,
                            coupons, banners, delivery zones, settings, staff, notification log, audit log)
-    print/orders/[id]/     Printable invoice and packing slip
+    admin/accounting/      Purchases, invoices, vouchers, ledgers and reports (docs/ACCOUNTING.md)
+    print/                 Printable invoices, packing slips, vouchers and accounting reports
     api/                   auth, payments/sslcommerz/*, admin/uploads, cron/maintenance, health
     media/[...key]         Serves locally stored uploads
   components/
@@ -93,6 +94,7 @@ alter past orders.
   goods are received (guarded by `ReturnRequest.restockedAt`; staff choose which items are resellable).
 - Every change writes an `InventoryMovement` (type, change, before/after, reason, order/return reference,
   actor). Order and return movements carry a unique `dedupeKey`, so a retried operation cannot apply twice.
+- Purchases and staff invoices (Accounting) add and remove stock through `changeStock`.
 - Manual adjustments (add/remove or set exact count) require `inventory:adjust` and a reason.
 - Low stock = quantity ≤ threshold (variant override or product threshold). Crossing the threshold
   triggers a staff email (when email is configured) and appears on the dashboard and inventory screens.

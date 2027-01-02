@@ -16,6 +16,7 @@ import { assertPermission } from "@/server/services/authz";
  * • Stock is RESTORED exactly once when an order is cancelled / returned undelivered
  *   (guarded by Order.stockRestoredAt) or when a return request is received
  *   (guarded by ReturnRequest.restockedAt).
+ * • Purchases and staff invoices (Accounting) add and remove stock through changeStock.
  * • Every change writes an InventoryMovement. Order/return movements carry a unique
  *   dedupeKey, so a retried operation can never apply twice.
  * • Deductions use a conditional UPDATE … WHERE quantity >= n, which is atomic under
@@ -137,6 +138,48 @@ export async function restoreStock(
       },
     });
   }
+}
+
+/** Add or remove units for a purchase or a staff invoice. Throws when there are too few to remove. */
+export async function changeStock(
+  tx: Tx,
+  input: StockLine & {
+    type: Extract<InventoryMovementType, "PURCHASE" | "INVOICE_SALE">;
+    reason: string;
+    actorId: string;
+    dedupeKey: string;
+  },
+): Promise<{ before: number; after: number }> {
+  await tx.$executeRaw`
+    INSERT INTO "Inventory" ("id", "variantId", "quantity", "updatedAt")
+    VALUES (${`inv_${input.variantId}`}, ${input.variantId}, 0, now())
+    ON CONFLICT ("variantId") DO NOTHING`;
+  const rows = await tx.$queryRaw<{ quantity: number }[]>`
+    UPDATE "Inventory"
+    SET "quantity" = "quantity" + ${input.quantity}, "updatedAt" = now()
+    WHERE "variantId" = ${input.variantId} AND "quantity" + ${input.quantity} >= 0
+    RETURNING "quantity"`;
+  if (rows.length === 0) {
+    const current = await tx.inventory.findUnique({ where: { variantId: input.variantId }, select: { quantity: true } });
+    throw new InsufficientStockError(input.sku, current?.quantity ?? 0, input.productName);
+  }
+  const after = Number(rows[0]!.quantity);
+  const before = after - input.quantity;
+  await tx.inventoryMovement.create({
+    data: {
+      variantId: input.variantId,
+      sku: input.sku,
+      productName: input.productName,
+      type: input.type,
+      quantityChange: input.quantity,
+      quantityBefore: before,
+      quantityAfter: after,
+      reason: input.reason,
+      actorId: input.actorId,
+      dedupeKey: input.dedupeKey,
+    },
+  });
+  return { before, after };
 }
 
 /** Manual stock adjustment by authorised staff (delta or absolute). */

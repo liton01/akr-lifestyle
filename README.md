@@ -22,6 +22,7 @@ reporting and a full admin panel, backed by PostgreSQL.
 Further reading:
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — folder structure and the business rules (pricing, coupons, stock, order lifecycle, metrics).
+- [docs/ACCOUNTING.md](docs/ACCOUNTING.md) — purchases, invoices, vouchers, ledgers and financial reports.
 - [docs/API.md](docs/API.md) — route handlers and server actions.
 - [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) — SSLCommerz, email, SMS, S3 storage: what needs credentials.
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — production deployment, scheduled job, backups and restore.

@@ -88,6 +88,8 @@ export const MOVEMENT_TYPE_LABELS: Record<InventoryMovementType, string> = {
   ORDER_CANCELLED: "Order cancelled",
   RETURN_RESTOCK: "Return restocked",
   MANUAL_ADJUSTMENT: "Manual adjustment",
+  PURCHASE: "Purchase",
+  INVOICE_SALE: "Invoice sale",
 };
 
 export const DISCOUNT_TYPE_LABELS: Record<DiscountType, string> = {

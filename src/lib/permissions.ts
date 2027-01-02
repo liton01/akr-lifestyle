@@ -33,6 +33,7 @@ export const PERMISSIONS = {
   "delivery:write": ["ADMIN", "STORE_MANAGER"],
   "reports:view": ["ADMIN", "STORE_MANAGER"],
   "reports:inventory": ["ADMIN", "STORE_MANAGER", "INVENTORY_MANAGER"],
+  "accounting:manage": ["ADMIN"], // purchases, invoices, vouchers and every money report
   "audit:view": ["ADMIN"],
   "messages:read": ["ADMIN", "STORE_MANAGER"],
 

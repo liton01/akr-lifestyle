@@ -12,7 +12,7 @@ import { defineTool, type ToolContext } from "../registry";
 export const STOCK_LOCATION = "Main stock";
 const MAX_ROWS = 30;
 const limitInput = z.number().int().min(1).max(MAX_ROWS).optional().describe(`How many products to show (default 15, max ${MAX_ROWS})`);
-const MOVEMENT_TYPES = ["INITIAL_STOCK", "ORDER_PLACED", "ORDER_CANCELLED", "RETURN_RESTOCK", "MANUAL_ADJUSTMENT"] as const;
+const MOVEMENT_TYPES = ["INITIAL_STOCK", "ORDER_PLACED", "ORDER_CANCELLED", "RETURN_RESTOCK", "MANUAL_ADJUSTMENT", "PURCHASE", "INVOICE_SALE"] as const;
 
 async function imagesFor(ctx: ToolContext, variantIds: string[]) {
   if (variantIds.length === 0) return new Map<string, string | null>();

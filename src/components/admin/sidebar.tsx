@@ -3,15 +3,23 @@
 import {
   BarChart3,
   Bell,
+  BookOpenText,
+  ChartPie,
   CircleCheckBig,
   FolderTree,
   Gauge,
+  HandCoins,
   Image as ImageIcon,
+  Landmark,
+  ListTree,
   Mail,
   Menu,
   MessagesSquare,
+  NotebookPen,
   Package,
+  PackagePlus,
   Percent,
+  ReceiptText,
   RotateCcw,
   ScrollText,
   Settings,
@@ -41,6 +49,14 @@ const ICONS: Record<string, typeof Gauge> = {
   customers: Users,
   livechat: MessagesSquare,
   messages: Mail,
+  accounting: Landmark,
+  purchases: PackagePlus,
+  invoices: ReceiptText,
+  vouchers: NotebookPen,
+  parties: HandCoins,
+  ledger: BookOpenText,
+  statements: ChartPie,
+  accounts: ListTree,
   products: Package,
   inventory: Warehouse,
   categories: FolderTree,
@@ -87,9 +103,18 @@ function useInboxPulse(server: InboxPulse | null, onInbox: boolean) {
   return pulse?.waiting ?? 0;
 }
 
+/** The menu item for the open page: the longest address it starts with, so a section's first page is not marked on its sub-pages. */
+function activeHref(groups: AdminNavGroup[], pathname: string): string | undefined {
+  return groups
+    .flatMap((group) => group.items.map((item) => item.href))
+    .filter((href) => pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`)))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
 export function AdminSidebar({ groups, storeName, inbox }: { groups: AdminNavGroup[]; storeName: string; inbox: InboxPulse | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const current = activeHref(groups, pathname);
   const waiting = useInboxPulse(inbox, pathname.startsWith(INBOX));
 
   const nav = (
@@ -100,7 +125,7 @@ export function AdminSidebar({ groups, storeName, inbox }: { groups: AdminNavGro
           <ul className="mt-2 space-y-0.5">
             {group.items.map((item) => {
               const Icon = ICONS[item.icon] ?? Gauge;
-              const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+              const active = item.href === current;
               return (
                 <li key={item.href}>
                   <Link

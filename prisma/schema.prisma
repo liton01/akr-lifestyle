@@ -95,6 +95,10 @@ enum InventoryMovementType {
   ORDER_CANCELLED
   RETURN_RESTOCK
   MANUAL_ADJUSTMENT
+  /// Goods bought from, or sent back to, a supplier (Accounting → Purchases).
+  PURCHASE
+  /// Goods sold on, or returned from, an invoice made by staff (Accounting → Sales).
+  INVOICE_SALE
 }
 
 enum ReturnStatus {
@@ -176,6 +180,40 @@ enum SupportSender {
   STAFF
 }
 
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum VoucherType {
+  /// Money paid out.
+  PAYMENT
+  /// Money received.
+  RECEIPT
+  /// Any other entry.
+  JOURNAL
+  /// Money moved between the shop's own cash, bank and mobile accounts.
+  CONTRA
+  PURCHASE
+  SALES
+  PURCHASE_RETURN
+  SALES_RETURN
+}
+
+enum PostingStatus {
+  POSTED
+  /// Cancelled, but kept on record. Void entries count in no balance or report.
+  VOID
+}
+
+enum PartyType {
+  SUPPLIER
+  CUSTOMER
+}
+
 enum AiMessageRole {
   USER
   ASSISTANT
@@ -244,6 +282,11 @@ model User {
 
   supportChat    SupportChat?
   supportReplies SupportMessage[]
+
+  vouchersCreated Voucher[]      @relation("VoucherCreatedBy")
+  vouchersVoided  Voucher[]      @relation("VoucherVoidedBy")
+  purchases       Purchase[]
+  salesInvoices   SalesInvoice[]
 
   @@index([role])
   @@index([createdAt])
@@ -522,6 +565,8 @@ model ProductVariant {
   inventoryMovements InventoryMovement[]
   cartItems          CartItem[]
   orderItems         OrderItem[]
+  purchaseItems      PurchaseItem[]
+  salesInvoiceItems  SalesInvoiceItem[]
 
   @@index([productId, sortOrder])
 }
@@ -775,6 +820,7 @@ model Order {
   couponUsage        CouponUsage?
   inventoryMovements InventoryMovement[]
   notifications      NotificationLog[]
+  vouchers           Voucher[]
 
   @@index([status, createdAt])
   @@index([paymentStatus, createdAt])
@@ -1174,4 +1220,237 @@ model AiUserPreference {
   showSuggestions Boolean    @default(true)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Accounting (double entry)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One line of the chart of accounts.
+model LedgerAccount {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  name        String
+  type        LedgerAccountType
+  /// Set on accounts the store posts to by itself, e.g. CASH or SALES (see src/lib/accounting.ts).
+  systemKey   String?           @unique
+  /// Cash, bank and mobile accounts: the ones money can be paid from or received into.
+  isMoney     Boolean           @default(false)
+  description String?
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  lines VoucherLine[]
+
+  @@index([type, code])
+}
+
+/// A supplier or customer whose dues are tracked.
+model Party {
+  id        String    @id @default(cuid())
+  type      PartyType
+  name      String
+  phone     String?
+  email     String?
+  address   String?
+  note      String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  vouchers      Voucher[]
+  lines         VoucherLine[]
+  purchases     Purchase[]
+  salesInvoices SalesInvoice[]
+
+  @@unique([type, phone])
+  @@index([type, name])
+}
+
+/// Last number given out per document series (PV, RV, PUR, INV …).
+model DocumentSequence {
+  key   String @id
+  value Int
+}
+
+/// Every entry in the books. Debits always equal credits (checked before saving).
+model Voucher {
+  id             String        @id @default(cuid())
+  /// e.g. PV-00012. Purchases and invoices share the number of their document.
+  number         String        @unique
+  type           VoucherType
+  status         PostingStatus @default(POSTED)
+  /// Accounting date in the store time zone.
+  date           DateTime      @db.Date
+  amount         Decimal       @db.Decimal(14, 2)
+  narration      String?
+  reference      String?
+  partyId        String?
+  party          Party?        @relation(fields: [partyId], references: [id], onDelete: Restrict)
+  /// Guards against posting the same event twice, e.g. "order:<id>:sale" or "manual:<uuid>".
+  sourceKey      String?       @unique
+  /// The website order, purchase or invoice this voucher belongs to.
+  orderId        String?
+  order          Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  purchaseId     String?
+  purchase       Purchase?     @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  salesInvoiceId String?
+  salesInvoice   SalesInvoice? @relation(fields: [salesInvoiceId], references: [id], onDelete: Restrict)
+  createdById    String?
+  createdBy      User?         @relation("VoucherCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  voidedAt       DateTime?
+  voidedById     String?
+  voidedBy       User?         @relation("VoucherVoidedBy", fields: [voidedById], references: [id], onDelete: SetNull)
+  voidReason     String?
+  createdAt      DateTime      @default(now())
+
+  lines VoucherLine[]
+
+  @@index([date, createdAt])
+  @@index([type, date])
+  @@index([partyId])
+  @@index([orderId])
+  @@index([purchaseId])
+  @@index([salesInvoiceId])
+}
+
+/// Exactly one of debit and credit is above zero (CHECK constraint, see migration).
+model VoucherLine {
+  id             String        @id @default(cuid())
+  voucherId      String
+  voucher        Voucher       @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  accountId      String
+  account        LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  /// Whose dues change; set on lines of the customer and supplier dues accounts.
+  partyId        String?
+  party          Party?        @relation(fields: [partyId], references: [id], onDelete: Restrict)
+  /// The bill or invoice this line pays (one payment can settle several).
+  purchaseId     String?
+  purchase       Purchase?     @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  salesInvoiceId String?
+  salesInvoice   SalesInvoice? @relation(fields: [salesInvoiceId], references: [id], onDelete: Restrict)
+  debit          Decimal       @default(0) @db.Decimal(14, 2)
+  credit         Decimal       @default(0) @db.Decimal(14, 2)
+  memo           String?
+  sortOrder      Int           @default(0)
+
+  @@index([voucherId, sortOrder])
+  @@index([accountId])
+  @@index([partyId])
+  @@index([purchaseId])
+  @@index([salesInvoiceId])
+}
+
+/// Goods bought from a supplier. Saving one adds the goods to stock.
+model Purchase {
+  id                String        @id @default(cuid())
+  number            String        @unique
+  /// One key per opened form, so a double click cannot add the stock twice.
+  idempotencyKey    String        @unique
+  status            PostingStatus @default(POSTED)
+  date              DateTime      @db.Date
+  partyId           String
+  party             Party         @relation(fields: [partyId], references: [id], onDelete: Restrict)
+  supplierInvoiceNo String?
+  subtotal          Decimal       @db.Decimal(14, 2)
+  discount          Decimal       @default(0) @db.Decimal(14, 2)
+  /// Transport and similar costs on the supplier's bill; spread over the cost of the goods.
+  otherCost         Decimal       @default(0) @db.Decimal(14, 2)
+  total             Decimal       @db.Decimal(14, 2)
+  /// Kept in step with the voucher lines that pay this purchase.
+  paidAmount        Decimal       @default(0) @db.Decimal(14, 2)
+  returnedAmount    Decimal       @default(0) @db.Decimal(14, 2)
+  note              String?
+  createdById       String?
+  createdBy         User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  items    PurchaseItem[]
+  vouchers Voucher[]
+  payments VoucherLine[]
+
+  @@index([date, createdAt])
+  @@index([partyId])
+}
+
+model PurchaseItem {
+  id               String          @id @default(cuid())
+  purchaseId       String
+  purchase         Purchase        @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  variantId        String?
+  variant          ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName      String
+  variantName      String?
+  sku              String
+  quantity         Int
+  unitCost         Decimal         @db.Decimal(12, 2)
+  lineTotal        Decimal         @db.Decimal(14, 2)
+  /// Line total less its share of the discount: what the supplier credits when it is sent back.
+  netTotal         Decimal         @db.Decimal(14, 2)
+  /// The product's cost price before and after this purchase, to undo it when the purchase is voided.
+  costBefore       Decimal?        @db.Decimal(12, 2)
+  costAfter        Decimal         @db.Decimal(12, 2)
+  returnedQuantity Int             @default(0)
+  sortOrder        Int             @default(0)
+
+  @@index([purchaseId, sortOrder])
+  @@index([variantId])
+}
+
+/// A sale entered by staff (shop counter, phone, Facebook). Website orders are not stored here.
+model SalesInvoice {
+  id              String        @id @default(cuid())
+  number          String        @unique
+  idempotencyKey  String        @unique
+  status          PostingStatus @default(POSTED)
+  date            DateTime      @db.Date
+  partyId         String?
+  party           Party?        @relation(fields: [partyId], references: [id], onDelete: Restrict)
+  customerName    String
+  customerPhone   String?
+  customerAddress String?
+  subtotal        Decimal       @db.Decimal(14, 2)
+  discount        Decimal       @default(0) @db.Decimal(14, 2)
+  deliveryCharge  Decimal       @default(0) @db.Decimal(14, 2)
+  total           Decimal       @db.Decimal(14, 2)
+  /// Kept in step with the voucher lines that pay this invoice.
+  paidAmount      Decimal       @default(0) @db.Decimal(14, 2)
+  returnedAmount  Decimal       @default(0) @db.Decimal(14, 2)
+  note            String?
+  createdById     String?
+  createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  items    SalesInvoiceItem[]
+  vouchers Voucher[]
+  payments VoucherLine[]
+
+  @@index([date, createdAt])
+  @@index([partyId])
+}
+
+model SalesInvoiceItem {
+  id               String          @id @default(cuid())
+  salesInvoiceId   String
+  salesInvoice     SalesInvoice    @relation(fields: [salesInvoiceId], references: [id], onDelete: Cascade)
+  /// Empty for something that is not in the catalogue, e.g. a service.
+  variantId        String?
+  variant          ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  description      String
+  sku              String?
+  quantity         Int
+  unitPrice        Decimal         @db.Decimal(12, 2)
+  lineTotal        Decimal         @db.Decimal(14, 2)
+  /// Line total less its share of the discount.
+  netTotal         Decimal         @db.Decimal(14, 2)
+  /// The product's cost price when it was sold.
+  unitCost         Decimal?        @db.Decimal(12, 2)
+  returnedQuantity Int             @default(0)
+  sortOrder        Int             @default(0)
+
+  @@index([salesInvoiceId, sortOrder])
+  @@index([variantId])
 }

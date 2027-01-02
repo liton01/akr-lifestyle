@@ -29,6 +29,19 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     ],
   },
   {
+    label: "Accounting",
+    items: [
+      { href: "/admin/accounting", label: "Accounts overview", icon: "accounting", permission: "accounting:manage" },
+      { href: "/admin/accounting/purchases", label: "Purchases", icon: "purchases", permission: "accounting:manage" },
+      { href: "/admin/accounting/sales", label: "Sales & invoices", icon: "invoices", permission: "accounting:manage" },
+      { href: "/admin/accounting/vouchers", label: "Vouchers", icon: "vouchers", permission: "accounting:manage" },
+      { href: "/admin/accounting/parties", label: "Suppliers & dues", icon: "parties", permission: "accounting:manage" },
+      { href: "/admin/accounting/ledger", label: "Ledger", icon: "ledger", permission: "accounting:manage" },
+      { href: "/admin/accounting/reports", label: "Profit & balance", icon: "statements", permission: "accounting:manage" },
+      { href: "/admin/accounting/accounts", label: "Chart of accounts", icon: "accounts", permission: "accounting:manage" },
+    ],
+  },
+  {
     label: "Catalogue",
     items: [
       { href: "/admin/products", label: "Products", icon: "products", permission: "product:read" },

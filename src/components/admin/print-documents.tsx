@@ -23,7 +23,7 @@ function Address({ title, value }: { title: string; value: unknown }) {
   );
 }
 
-function Letterhead({ settings, title, order }: { settings: StoreSettings; title: string; order: Order }) {
+export function Letterhead({ settings, title, number, date }: { settings: StoreSettings; title: string; number: string; date: string }) {
   return (
     <div className="flex items-start justify-between border-b-2 border-ink pb-4">
       <div>
@@ -35,12 +35,14 @@ function Letterhead({ settings, title, order }: { settings: StoreSettings; title
       </div>
       <div className="text-right">
         <p className="text-xl font-semibold uppercase tracking-widest">{title}</p>
-        <p className="font-mono text-sm">{order.orderNumber}</p>
-        <p className="text-xs text-muted">{order.createdAt.toLocaleDateString("en-GB", { dateStyle: "long", timeZone: settings.general.timeZone })}</p>
+        <p className="font-mono text-sm">{number}</p>
+        <p className="text-xs text-muted">{date}</p>
       </div>
     </div>
   );
 }
+
+const placedOn = (order: Order, settings: StoreSettings) => order.createdAt.toLocaleDateString("en-GB", { dateStyle: "long", timeZone: settings.general.timeZone });
 
 export function InvoiceDocument({ order, settings }: { order: Order; settings: StoreSettings }) {
   const rows: [string, number][] = [["Subtotal", toMinor(order.subtotal)]];
@@ -49,7 +51,7 @@ export function InvoiceDocument({ order, settings }: { order: Order; settings: S
   rows.push(["Delivery", toMinor(order.deliveryFee)]);
   return (
     <article className="text-ink">
-      <Letterhead settings={settings} title="Invoice" order={order} />
+      <Letterhead settings={settings} title="Invoice" number={order.orderNumber} date={placedOn(order, settings)} />
       <div className="mt-6 grid grid-cols-2 gap-6">
         <Address title="Bill to" value={order.billingAddress ?? order.shippingAddress} />
         <Address title="Ship to" value={order.shippingAddress} />
@@ -110,7 +112,7 @@ export function InvoiceDocument({ order, settings }: { order: Order; settings: S
 export function PackingSlipDocument({ order, settings }: { order: Order; settings: StoreSettings }) {
   return (
     <article className="text-ink">
-      <Letterhead settings={settings} title="Packing slip" order={order} />
+      <Letterhead settings={settings} title="Packing slip" number={order.orderNumber} date={placedOn(order, settings)} />
       <div className="mt-6 grid grid-cols-2 gap-6">
         <Address title="Ship to" value={order.shippingAddress} />
         <div className="text-sm">
